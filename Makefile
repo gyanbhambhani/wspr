@@ -15,8 +15,10 @@ XCODEGEN         := $(shell command -v xcodegen 2>/dev/null || echo $(XCODEGEN_L
 
 .PHONY: help
 help:
-	@echo "make app          Build what's ready to ship into ./build (Milestone 1: WsprLogger.app)"
-	@echo "make logger       Build WsprLogger.app into ./build"
+	@echo "make app          Build wspr.app (the menu-bar dictation app) into ./build"
+	@echo "make run          Build wspr.app and open it"
+	@echo "make logger       Build the research logger (WsprLogger.app) into ./build"
+	@echo "make asr-eval     Build the wspr-asr-eval CLI used by ml/scripts/eval_asr.py"
 	@echo "make run-logger   Build, point its data folder at ./data/sessions, and open it"
 	@echo "make dev          make app + Python research env (uv) + synthetic-data smoke tests"
 	@echo "make test         Swift tests + Python tests"
@@ -48,7 +50,21 @@ logger: project
 	@echo "Built $(BUILD)/WsprLogger.app"
 
 .PHONY: app
-app: logger
+app: project
+	@set -o pipefail; xcodebuild -project $(PROJECT) -scheme Wspr -configuration Release \
+		-derivedDataPath $(DERIVED) CODE_SIGN_IDENTITY=- build | grep -E "error|warning: |BUILD" || true
+	@test -d "$(DERIVED)/Build/Products/Release/wspr.app" || { echo "error: build failed; rerun without the filter: xcodebuild -project $(PROJECT) -scheme Wspr build"; exit 1; }
+	@rm -rf $(BUILD)/wspr.app && cp -R "$(DERIVED)/Build/Products/Release/wspr.app" $(BUILD)/
+	@echo "Built $(BUILD)/wspr.app"
+
+.PHONY: run
+run: app
+	@open $(BUILD)/wspr.app
+
+.PHONY: asr-eval
+asr-eval: check-xcode
+	@cd mac/WsprCore && swift build -c release --product wspr-asr-eval
+	@echo "Built mac/WsprCore/.build/release/wspr-asr-eval"
 
 .PHONY: run-logger
 run-logger: logger
@@ -61,7 +77,7 @@ check-uv:
 	@command -v uv >/dev/null 2>&1 || { echo "error: uv not found. Install it: brew install uv  (or see https://docs.astral.sh/uv/)"; exit 1; }
 
 .PHONY: dev
-dev: app check-uv
+dev: app logger check-uv
 	@cd ml && uv sync --quiet && uv run --quiet pytest -q
 
 .PHONY: test

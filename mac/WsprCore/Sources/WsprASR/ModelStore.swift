@@ -31,8 +31,10 @@ public struct ModelManifest: Codable, Sendable {
 
     public func model(_ id: String) -> Model? { models.first { $0.id == id } }
 
-    /// Default model for whisper mode. Revisit with Milestone 2 WER results.
-    public static let defaultModelID = "openai_whisper-base.en"
+    /// Default model for whisper mode. Chosen from the Milestone 2 evaluation: lowest
+    /// whispered WER with median latency well under 1 s on Apple Silicon. Provisional until
+    /// re-measured on real AirPods whisper recordings.
+    public static let defaultModelID = "openai_whisper-large-v3-v20240930_turbo_632MB"
 }
 
 public enum ModelStoreError: LocalizedError {

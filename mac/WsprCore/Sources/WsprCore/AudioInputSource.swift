@@ -1,4 +1,6 @@
 import AVFoundation
+import AudioToolbox
+import CoreAudio
 import Foundation
 
 /// Captures mono audio from the default input device at its native rate (no resampling).
@@ -24,8 +26,17 @@ public final class AudioInputSource: @unchecked Sendable {
         await AVCaptureDevice.requestAccess(for: .audio)
     }
 
-    public func start() throws {
+    /// Starts capture. `deviceID` selects a specific input device; nil uses the system default.
+    public func start(deviceID: AudioDeviceID? = nil) throws {
         let input = engine.inputNode
+        if var id = deviceID, let unit = input.audioUnit {
+            let status = AudioUnitSetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0,
+                                              &id, UInt32(MemoryLayout<AudioDeviceID>.size))
+            if status != noErr {
+                throw NSError(domain: "wspr", code: Int(status), userInfo: [
+                    NSLocalizedDescriptionKey: "Could not select the audio input device (\(status))."])
+            }
+        }
         let format = input.outputFormat(forBus: 0)
         guard format.sampleRate > 0, format.channelCount > 0 else {
             throw NSError(domain: "wspr", code: 1, userInfo: [
@@ -48,6 +59,8 @@ public final class AudioInputSource: @unchecked Sendable {
         engine.prepare()
         try engine.start()
     }
+
+    public var isRunning: Bool { engine.isRunning }
 
     public func stop() {
         engine.inputNode.removeTap(onBus: 0)

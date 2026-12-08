@@ -48,6 +48,8 @@ public final class HeadphoneMotionSource: NSObject, CMHeadphoneMotionManagerDele
 
     public func stop() { manager.stopDeviceMotionUpdates() }
 
+    deinit { manager.stopDeviceMotionUpdates() }
+
     static func sample(from m: CMDeviceMotion) -> MotionSample {
         let loc: SensorLocation
         switch m.sensorLocation {

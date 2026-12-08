@@ -24,6 +24,7 @@ targets:
     sources: [WsprLogger]
     dependencies:
       - package: WsprCore
+        product: WsprCore
     entitlements:
       path: WsprLogger/WsprLogger.entitlements
       properties:
@@ -42,7 +43,50 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.gyanbhambhani.wspr.logger
         PRODUCT_NAME: WsprLogger
         GENERATE_INFOPLIST_FILE: NO
+  Wspr:
+    type: application
+    platform: macOS
+    sources:
+      - path: Wspr
+      - path: WsprLogger/LoggerModel.swift
+      - path: WsprLogger/ContentView.swift
+      - path: Models
+        type: folder
+        buildPhase: resources
+        optional: true
+    dependencies:
+      - package: WsprCore
+        product: WsprCore
+      - package: WsprCore
+        product: WsprASR
+    entitlements:
+      path: Wspr/Wspr.entitlements
+      properties:
+        com.apple.security.device.audio-input: true
+    info:
+      path: Wspr/Info.plist
+      properties:
+        CFBundleDisplayName: wspr
+        CFBundleName: wspr
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.productivity
+        NSHumanReadableCopyright: MIT License
+        NSMicrophoneUsageDescription: wspr listens only while you hold the push-to-talk key, and transcribes on this Mac. Nothing is uploaded.
+        NSMotionUsageDescription: wspr reads AirPods motion to recognize silently mouthed words, on this Mac. Nothing is uploaded.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.gyanbhambhani.wspr
+        PRODUCT_NAME: wspr
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 schemes:
+  Wspr:
+    build:
+      targets:
+        Wspr: all
+
   WsprLogger:
     build:
       targets:

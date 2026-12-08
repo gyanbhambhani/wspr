@@ -81,6 +81,11 @@ final class LoggerModel: ObservableObject {
         }
     }
 
+    deinit {
+        timer?.invalidate()
+        motion.stop()
+    }
+
     // MARK: Motion
 
     private func startMotion() {
