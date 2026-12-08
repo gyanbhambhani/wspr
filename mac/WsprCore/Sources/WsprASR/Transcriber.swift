@@ -70,9 +70,12 @@ public final class Transcriber: @unchecked Sendable {
                           audioDuration: Double(samples16k.count) / Self.sampleRate)
     }
 
-    /// Transcribes mono samples at any rate (resampled to 16 kHz for the model).
-    public func transcribe(samples: [Float], sampleRate: Double) async throws -> Transcript {
-        try await transcribe(samples16k: try Resampler.resample(samples, from: sampleRate, to: Self.sampleRate))
+    /// Transcribes mono samples at any rate: resampled to 16 kHz, then (by default)
+    /// trimmed and gain-normalised with `AudioPrep`, matching how the whisper fine-tune
+    /// was trained. Whispers through the AirPods mic arrive far below Whisper's usual level.
+    public func transcribe(samples: [Float], sampleRate: Double, prepare: Bool = true) async throws -> Transcript {
+        let x = try Resampler.resample(samples, from: sampleRate, to: Self.sampleRate)
+        return try await transcribe(samples16k: prepare ? AudioPrep.prepare(x, sampleRate: Self.sampleRate) : x)
     }
 }
 

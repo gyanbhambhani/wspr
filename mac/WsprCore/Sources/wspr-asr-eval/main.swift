@@ -2,7 +2,9 @@
 //
 //   wspr-asr-eval list
 //   wspr-asr-eval download   --model ID [--models-dir DIR]
-//   wspr-asr-eval transcribe --model ID --input items.json --output results.json [--models-dir DIR]
+//   wspr-asr-eval transcribe --model ID --input items.json --output results.json [--models-dir DIR] [--no-prep]
+//
+// By default audio gets the same AudioPrep (trim + gain) as the app; --no-prep skips it.
 //
 // items.json: {"items": [{"id": "...", "wav": "/path.wav"}, ...]}
 import Foundation
@@ -21,6 +23,7 @@ func opt(_ name: String) -> String? {
     guard let i = args.firstIndex(of: name), i + 1 < args.count else { return nil }
     return args[i + 1]
 }
+let prep = !args.contains("--no-prep")
 let store = ModelStore(root: opt("--models-dir").map { URL(fileURLWithPath: $0, isDirectory: true) } ?? ModelStore.defaultRoot)
 
 struct Item: Codable { let id: String; let wav: String }
@@ -74,12 +77,12 @@ case "transcribe":
         var warm = Transcript(text: "", words: [], latency: 0, audioDuration: 0)
         if let first = items.items.first {
             let (x, rate) = try Resampler.readMono(url: URL(fileURLWithPath: first.wav))
-            warm = try await asr.transcribe(samples: x, sampleRate: rate)
+            warm = try await asr.transcribe(samples: x, sampleRate: rate, prepare: prep)
         }
         var results: [Result] = []
         for (i, it) in items.items.enumerated() {
             let (x, rate) = try Resampler.readMono(url: URL(fileURLWithPath: it.wav))
-            let t = try await asr.transcribe(samples: x, sampleRate: rate)
+            let t = try await asr.transcribe(samples: x, sampleRate: rate, prepare: prep)
             results.append(Result(id: it.id, transcript: t, audio_rate: rate))
             FileHandle.standardError.write(Data("\r\(i + 1)/\(items.items.count)".utf8))
         }

@@ -194,10 +194,21 @@ final class AppState: ObservableObject {
                 hud.show(.error("Microphone: \(error.localizedDescription)"), autoHide: 3)
                 return
             }
-            audio.beginCollecting()
+            audio.onFirstBlock = { [weak self] in
+                Task { @MainActor in
+                    guard let self, self.isListening else { return }
+                    self.hud.show(.listening("Listening…"))
+                }
+            }
+            let flowing = audio.beginCollecting()
+            isListening = true
+            // From cold, the AirPods mic takes a moment to switch on; say so, so the user
+            // waits instead of losing their first words.
+            hud.show(.listening(flowing ? "Listening…" : "Starting mic…"))
+            return
         }
         isListening = true
-        hud.show(.listening(modeOverride == .silent ? "Mouth a word…" : "Listening…"))
+        hud.show(.listening("Mouth a word…"))
     }
 
     func release() {

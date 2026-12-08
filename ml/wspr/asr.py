@@ -170,7 +170,7 @@ def transcribe(utts: list[Utterance], model: str, preprocess: str = "none") -> d
         (Path(td) / "items.json").write_text(json.dumps({"items": items}))
         out = Path(td) / "out.json"
         subprocess.run([str(cli_path()), "transcribe", "--model", model, "--input", str(Path(td) / "items.json"),
-                        "--output", str(out)], check=True)
+                        "--output", str(out), "--no-prep"], check=True)
         res = json.loads(out.read_text())
     by_id = {u.id: u for u in utts}
     for it in res["items"]:

@@ -43,9 +43,17 @@ final class PTTAudio: @unchecked Sendable {
     private var source: AudioInputSource?
     private var collecting = false
     private var blocks: [AudioInputSource.Block] = []
+    /// Last ~0.6 s of audio while the mic is warm, so speech that starts right as the key
+    /// goes down isn't clipped.
+    private var preRoll: [AudioInputSource.Block] = []
+    private let preRollSeconds = 0.6
     private let lock = NSLock()
     private(set) var sampleRate: Double = 0
     var onLevel: ((Float) -> Void)?
+    /// Called once per collection, on the audio thread, when the first block arrives
+    /// (the AirPods mic can take a second to come up from cold).
+    var onFirstBlock: (() -> Void)?
+    private var awaitingFirst = false
 
     var isRunning: Bool { source?.isRunning ?? false }
 
@@ -57,7 +65,14 @@ final class PTTAudio: @unchecked Sendable {
             guard let self else { return }
             self.lock.lock()
             if self.collecting { self.blocks.append(b) }
+            self.preRoll.append(b)
+            if let first = self.preRoll.first, b.receivedAt - first.receivedAt > self.preRollSeconds {
+                self.preRoll.removeFirst()
+            }
+            let notify = self.awaitingFirst && self.collecting
+            if notify { self.awaitingFirst = false }
             self.lock.unlock()
+            if notify { self.onFirstBlock?() }
             var e: Float = 0
             for x in b.samples { e += x * x }
             self.onLevel?((e / Float(max(1, b.samples.count))).squareRoot())
@@ -66,10 +81,22 @@ final class PTTAudio: @unchecked Sendable {
         source = s
     }
 
-    func stop() { source?.stop(); source = nil }
+    func stop() {
+        source?.stop(); source = nil
+        lock.lock(); preRoll = []; lock.unlock()
+    }
 
-    func beginCollecting() {
-        lock.lock(); blocks = []; collecting = true; lock.unlock()
+    /// Starts an utterance. If the mic was already running, the last `preRoll` seconds
+    /// before the key press are included. Returns whether audio is already flowing.
+    @discardableResult
+    func beginCollecting(preRoll seconds: Double = 0.3) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        let now = Clock.now()
+        blocks = preRoll.filter { $0.receivedAt >= now - seconds }
+        collecting = true
+        let flowing = preRoll.last.map { now - $0.receivedAt < 0.25 } ?? false
+        awaitingFirst = !flowing
+        return flowing
     }
 
     func endCollecting() -> [AudioInputSource.Block] {
