@@ -34,6 +34,7 @@ if [[ $SIGNED == 1 ]]; then
   SIGN_ARGS=(CODE_SIGN_IDENTITY="$SIGN_IDENTITY" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="${TEAM_ID:-}" OTHER_CODE_SIGN_FLAGS=--timestamp)
 fi
 xcodebuild -project "$ROOT/mac/wspr.xcodeproj" -scheme Wspr -configuration Release \
+  -destination 'generic/platform=macOS' ARCHS=arm64 \
   -archivePath "$ARCHIVE" -derivedDataPath "$BUILD/DerivedData" \
   MARKETING_VERSION="$VERSION" ENABLE_HARDENED_RUNTIME=YES "${SIGN_ARGS[@]}" archive | grep -E "error|warning: |ARCHIVE" || true
 APP_SRC="$ARCHIVE/Products/Applications/wspr.app"
