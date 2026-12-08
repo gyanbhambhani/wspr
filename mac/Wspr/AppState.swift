@@ -103,7 +103,9 @@ final class AppState: ObservableObject {
         }
         refreshStatus()
         Task { await loadModels() }
-        if !onboarded { WindowManager.shared.show(.onboarding) }
+        if !onboarded {
+            DispatchQueue.main.async { WindowManager.shared.show(.onboarding) }
+        }
     }
 
     func refreshStatus() {

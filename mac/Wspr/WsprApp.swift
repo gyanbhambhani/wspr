@@ -4,7 +4,27 @@ import WsprCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Single instance: if wspr is already running (e.g. another build), hand over to it.
+        let me = ProcessInfo.processInfo.processIdentifier
+        if let other = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
+            .first(where: { $0.processIdentifier != me }) {
+            other.activate()
+            NSApp.terminate(nil)
+            return
+        }
         MainActor.assumeIsolated { AppState.shared.start() }
+    }
+
+    /// Opening wspr again (Finder, Spotlight, Dock) shows a window instead of doing nothing.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        MainActor.assumeIsolated {
+            WindowManager.shared.show(AppState.shared.onboarded && AppState.shared.ready ? .settings : .onboarding)
+        }
+        return true
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        MainActor.assumeIsolated { WindowManager.shared.showMainIfNoneVisible() }
     }
 }
 

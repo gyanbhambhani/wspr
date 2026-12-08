@@ -8,10 +8,21 @@ final class WindowManager: NSObject, NSWindowDelegate {
     enum Kind: String { case onboarding, settings, enrollment, research }
     private var windows: [Kind: NSWindow] = [:]
 
+    private var lastAutoShow = Date.distantPast
+
+    /// When the user activates wspr (e.g. double-clicks it while running) and nothing is on
+    /// screen, show a window so the app never looks like it didn't open.
+    func showMainIfNoneVisible() {
+        guard windows.values.allSatisfy({ !$0.isVisible }), Date().timeIntervalSince(lastAutoShow) > 1 else { return }
+        lastAutoShow = Date()
+        show(AppState.shared.onboarded && AppState.shared.ready ? .settings : .onboarding)
+    }
+
     func show(_ kind: Kind) {
+        // Menu-bar apps have no Dock icon; give wspr one while any of its windows is open.
+        NSApp.setActivationPolicy(.regular)
         if let w = windows[kind] {
-            w.makeKeyAndOrderFront(nil)
-            NSApp.activate(ignoringOtherApps: true)
+            bringToFront(w)
             return
         }
         let state = AppState.shared
@@ -26,14 +37,24 @@ final class WindowManager: NSObject, NSWindowDelegate {
         let w = NSWindow(contentRect: NSRect(origin: .zero, size: size),
                          styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         w.title = title
-        w.contentView = NSHostingView(rootView: view)
-        w.center()
+        let host = NSHostingView(rootView: view.frame(minWidth: size.width, minHeight: size.height))
+        host.sizingOptions = []  // don't let SwiftUI's ideal size resize the window
+        w.contentView = host
+        w.setContentSize(size)
+        w.contentMinSize = size
         w.isReleasedWhenClosed = false
         w.delegate = self
         windows[kind] = w
         if kind == .research { state.pauseMotion(true) }
-        w.makeKeyAndOrderFront(nil)
+        w.center()
+        bringToFront(w)
+    }
+
+    private func bringToFront(_ w: NSWindow) {
+        if let screen = NSScreen.main, !screen.visibleFrame.intersects(w.frame) { w.center() }
         NSApp.activate(ignoringOtherApps: true)
+        w.makeKeyAndOrderFront(nil)
+        w.orderFrontRegardless()
     }
 
     func close(_ kind: Kind) { windows[kind]?.close() }
@@ -42,5 +63,6 @@ final class WindowManager: NSObject, NSWindowDelegate {
         guard let w = notification.object as? NSWindow, let kind = windows.first(where: { $0.value === w })?.key else { return }
         windows[kind] = nil
         if kind == .research { AppState.shared.pauseMotion(false) }
+        if windows.isEmpty { NSApp.setActivationPolicy(.accessory) }
     }
 }
