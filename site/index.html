@@ -3,434 +3,382 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>wspr: dictate to your Mac in a whisper, using the AirPods you already own</title>
-<meta name="description" content="wspr is a free, open-source Mac app that turns AirPods into a quiet input device. Whisper to type. Silent mouthing is an open research question. No camera, nothing leaves your Mac.">
-<meta property="og:title" content="wspr: whisper to your Mac">
-<meta property="og:description" content="Open-source, on-device dictation for macOS using only your AirPods. Whisper mode first. Silent mode is research.">
-<meta property="og:type" content="website">
-<meta name="theme-color" content="#0b0d10">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230b0d10'/><path d='M6 16c2-6 4 6 6 0s4 6 6 0 4 6 6 0 2 3 2 0' stroke='%237cf2c4' stroke-width='2.4' fill='none' stroke-linecap='round'/></svg>">
+<title>wspr — type by whispering, with the AirPods you already have</title>
+<meta name="description" content="wspr is a free, open-source Mac app that lets you dictate by whispering into your AirPods. Silent mouthing is an open research question. No camera. Nothing leaves your Mac.">
+<meta property="og:title" content="wspr">
+<meta property="og:description" content="Type by whispering. Maybe, someday, by just mouthing. Open source, on-device, AirPods only.">
+<meta name="theme-color" content="#f5f2eb">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='16' fill='%23141414'/><path d='M8 16q2-5 4 0t4 0 4 0 4 0' stroke='%23f5f2eb' stroke-width='2.2' fill='none' stroke-linecap='round'/></svg>">
 <style>
   :root {
-    --bg: #0b0d10;
-    --bg-2: #12151a;
-    --line: #232830;
-    --text: #e8ebf0;
-    --muted: #9aa3b2;
-    --accent: #7cf2c4;
-    --accent-ink: #062418;
-    --warn: #f5c76b;
-    --radius: 14px;
-    --max: 1120px;
+    --paper: #f5f2eb;
+    --paper-2: #ece8de;
+    --ink: #141414;
+    --ink-2: #55524b;
+    --ink-3: #8c877c;
+    --rule: #d9d4c7;
+    --accent: #e5532d;
+    --serif: "New York", ui-serif, "Iowan Old Style", "Charter", Georgia, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
     --mono: ui-monospace, "SF Mono", Menlo, monospace;
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
   body {
     margin: 0;
-    overflow-x: hidden;
-    background: var(--bg);
-    color: var(--text);
-    font: 17px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    font: 18px/1.6 var(--sans);
     -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
   }
-  a { color: var(--accent); text-decoration: none; }
-  a:hover { text-decoration: underline; }
-  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
-  code, pre { font-family: var(--mono); }
+  a { color: inherit; }
+  ::selection { background: var(--accent); color: var(--paper); }
+  .col { max-width: 1080px; margin: 0 auto; padding: 0 28px; }
+  .narrow { max-width: 680px; }
 
-  /* Nav */
-  nav {
-    position: sticky; top: 0; z-index: 10;
-    background: rgba(11, 13, 16, 0.8);
-    backdrop-filter: saturate(140%) blur(12px);
-    -webkit-backdrop-filter: saturate(140%) blur(12px);
-    border-bottom: 1px solid var(--line);
-  }
-  nav .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
-  .logo { display: flex; align-items: center; gap: 10px; color: var(--text); font-weight: 700; font-size: 19px; letter-spacing: -0.01em; }
-  .logo:hover { text-decoration: none; }
-  .logo svg { display: block; }
-  nav .links { display: flex; gap: 22px; margin-left: auto; }
-  nav .links a { color: var(--muted); font-size: 15px; }
-  nav .links a:hover { color: var(--text); text-decoration: none; }
-
-  /* Buttons */
-  .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    min-height: 48px; padding: 0 22px; border-radius: 999px;
-    font-weight: 600; font-size: 16px; border: 1px solid transparent;
-    transition: transform .15s ease, background .15s ease, border-color .15s ease;
-  }
-  .btn:hover { text-decoration: none; transform: translateY(-1px); }
-  .btn-primary { background: var(--accent); color: var(--accent-ink); }
-  .btn-primary:hover { background: #9ff7d6; }
-  .btn-ghost { border-color: var(--line); color: var(--text); }
-  .btn-ghost:hover { border-color: #3a414c; }
-  nav .btn { min-height: 38px; padding: 0 16px; font-size: 14px; }
+  header.top { padding: 26px 0; }
+  header.top .col { display: flex; align-items: center; justify-content: space-between; }
+  .mark { font: 600 22px var(--serif); letter-spacing: -0.02em; text-decoration: none; }
+  .mark i { color: var(--accent); font-style: normal; }
+  header.top nav { display: flex; gap: 28px; font-size: 15px; }
+  header.top nav a { text-decoration: none; color: var(--ink-2); }
+  header.top nav a:hover { color: var(--ink); }
 
   /* Hero */
-  .hero { padding: 88px 0 72px; }
-  .hero .wrap { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 56px; align-items: center; }
-  .pill {
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px;
-    color: var(--muted); font-size: 13px; margin-bottom: 22px;
+  .hero { padding-top: 96px; padding-bottom: 40px; text-align: center; }
+  .kicker { font: 500 13px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 28px; }
+  .kicker b { color: var(--accent); font-weight: 500; }
+  h1 {
+    font: 400 clamp(52px, 9vw, 112px)/0.96 var(--serif);
+    letter-spacing: -0.045em;
+    margin: 0 auto 32px;
+    max-width: 13.5ch;
   }
-  .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 0 4px rgba(245, 199, 107, .15); }
-  h1 { font-size: clamp(40px, 5.6vw, 64px); line-height: 1.04; letter-spacing: -0.035em; margin: 0 0 20px; }
-  h1 .soft { color: var(--muted); }
-  .sub { font-size: 19px; color: var(--muted); max-width: 34em; margin: 0 0 32px; }
-  .ctas { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-  .fine { margin-top: 18px; font-size: 14px; color: var(--muted); }
+  h1 em { font-style: italic; color: var(--ink-3); }
+  .lede { font-size: 21px; line-height: 1.55; color: var(--ink-2); max-width: 34em; margin: 0 auto 40px; }
+  .actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 26px;
+    border-radius: 999px; font-weight: 600; font-size: 16px; text-decoration: none;
+    transition: transform .2s ease, background .2s ease;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn.dark { background: var(--ink); color: var(--paper); }
+  .btn.line { box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .btn svg { width: 18px; height: 18px; }
+  .note { margin-top: 22px; font-size: 14px; color: var(--ink-3); }
 
-  .viz {
-    position: relative; border: 1px solid var(--line); border-radius: 20px;
-    background: radial-gradient(120% 80% at 70% 0%, #17322a 0%, var(--bg-2) 55%);
-    padding: 22px; overflow: hidden;
+  /* Diagram */
+  .figure { padding-top: 56px; padding-bottom: 24px; }
+  .plate {
+    background: #fbf9f4; border: 1px solid var(--rule); border-radius: 28px;
+    padding: 40px 40px 28px; box-shadow: 0 30px 60px -40px rgba(40, 30, 10, .35);
   }
-  .viz-head { display: flex; justify-content: space-between; font: 12px var(--mono); color: var(--muted); margin-bottom: 10px; }
-  .viz-head .live { color: var(--accent); }
-  .hero .wrap > *, .split > *, .grid3 > * { min-width: 0; }
-  .viz canvas { max-width: 100%; width: 100%; height: 260px; display: block; }
-  .viz-foot { display: flex; justify-content: space-between; align-items: end; gap: 12px; margin-top: 10px; }
-  .typed { font: 600 22px var(--mono); min-height: 1.4em; }
-  .typed .caret { display: inline-block; width: 2px; height: 1em; background: var(--accent); vertical-align: -0.15em; margin-left: 2px; animation: blink 1s steps(1) infinite; }
-  @keyframes blink { 50% { opacity: 0; } }
-  .viz-note { font-size: 12px; color: var(--muted); text-align: right; }
+  .plate-grid { display: grid; grid-template-columns: 120px minmax(0, 1fr); row-gap: 10px; column-gap: 20px; align-items: center; }
+  .rowlabel { font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); text-align: right; }
+  .rowlabel b { display: block; color: var(--ink); font: 600 15px var(--sans); letter-spacing: 0; text-transform: none; }
+  .plate canvas { width: 100%; height: 110px; display: block; }
+  .phases { display: grid; grid-template-columns: repeat(3, 1fr); margin-left: 140px; margin-top: 18px; border-top: 1px solid var(--rule); }
+  .phases div { padding-top: 14px; text-align: center; font: 600 15px var(--sans); }
+  .phases div span { display: block; font: 400 13px var(--sans); color: var(--ink-3); margin-top: 2px; }
+  figcaption { text-align: center; color: var(--ink-3); font-size: 14px; margin-top: 18px; }
 
   /* Sections */
-  section { padding: 88px 0; border-top: 1px solid var(--line); }
-  .eyebrow { font: 600 13px var(--mono); color: var(--accent); letter-spacing: .08em; text-transform: uppercase; margin-bottom: 12px; }
-  h2 { font-size: clamp(30px, 3.6vw, 42px); letter-spacing: -0.025em; line-height: 1.12; margin: 0 0 16px; }
-  .lead { color: var(--muted); font-size: 19px; max-width: 40em; margin: 0 0 48px; }
+  section { padding: 120px 0; }
+  .label { font: 500 13px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--accent); margin-bottom: 18px; }
+  h2 { font: 400 clamp(36px, 5vw, 60px)/1.04 var(--serif); letter-spacing: -0.035em; margin: 0 0 28px; }
+  h2 em { font-style: italic; color: var(--ink-3); }
+  p.big { font-size: 21px; color: var(--ink-2); margin: 0 0 20px; }
 
-  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-  .card { border: 1px solid var(--line); background: var(--bg-2); border-radius: var(--radius); padding: 28px; }
-  .card h3 { margin: 14px 0 8px; font-size: 20px; letter-spacing: -0.01em; }
-  .card p { margin: 0; color: var(--muted); font-size: 16px; }
-  .icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: #142a23; color: var(--accent); }
-  .tag { display: inline-block; margin-top: 16px; font: 12px var(--mono); padding: 3px 9px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); }
-  .tag.ok { color: var(--accent); border-color: #1f4a3b; }
-  .tag.wip { color: var(--warn); border-color: #4a3d1f; }
+  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px; margin-top: 64px; }
+  .step .n { font: 400 64px/1 var(--serif); color: var(--accent); margin-bottom: 18px; letter-spacing: -0.04em; }
+  .step h3 { font: 600 21px var(--sans); margin: 0 0 10px; letter-spacing: -0.01em; }
+  .step p { margin: 0; color: var(--ink-2); font-size: 17px; }
+  .step .state { display: inline-block; margin-top: 16px; font: 500 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+  .step .state.open { color: var(--accent); }
 
-  /* Problem */
-  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: start; }
-  .list { list-style: none; padding: 0; margin: 0; }
-  .list li { padding: 16px 0; border-bottom: 1px solid var(--line); display: flex; gap: 14px; color: var(--muted); }
-  .list li strong { color: var(--text); font-weight: 600; }
-  .list li span.k { font: 13px var(--mono); color: var(--accent); min-width: 28px; padding-top: 3px; }
+  .band { background: var(--ink); color: var(--paper); border-radius: 36px; margin: 0 16px; }
+  .band .label { color: #ff8a6a; }
+  .band h2 em { color: #9b968b; }
+  .band p.big { color: #c9c4b8; }
 
-  /* Roadmap */
-  .roadmap { display: grid; gap: 12px; }
-  .ms { display: grid; grid-template-columns: 56px 1fr auto; gap: 18px; align-items: center; border: 1px solid var(--line); background: var(--bg-2); border-radius: var(--radius); padding: 20px 22px; }
-  .ms .n { font: 600 14px var(--mono); color: var(--muted); }
-  .ms h3 { margin: 0 0 4px; font-size: 18px; }
-  .ms p { margin: 0; color: var(--muted); font-size: 15px; }
-  .ms.now { border-color: #2c5a49; background: linear-gradient(90deg, #10231d, var(--bg-2)); }
-  .ms.now .n { color: var(--accent); }
-  .status { font: 12px var(--mono); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
-  .ms.now .status { color: var(--accent); border-color: #2c5a49; }
+  .timeline { list-style: none; margin: 56px 0 0; padding: 0; border-top: 1px solid #333; }
+  .timeline li { display: grid; grid-template-columns: 80px minmax(0, 1fr) 140px; gap: 24px; padding: 26px 0; border-bottom: 1px solid #333; align-items: baseline; }
+  .timeline .m { font: 400 28px var(--serif); color: #77736a; }
+  .timeline h3 { margin: 0 0 4px; font: 600 19px var(--sans); }
+  .timeline p { margin: 0; color: #a7a296; font-size: 16px; }
+  .timeline .s { text-align: right; font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: #77736a; }
+  .timeline li.now .m, .timeline li.now .s { color: #ff8a6a; }
 
-  /* Privacy */
-  .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
-  .fact { border-left: 2px solid var(--accent); padding: 4px 0 4px 18px; }
-  .fact b { display: block; font-size: 18px; margin-bottom: 4px; }
-  .fact span { color: var(--muted); font-size: 15px; }
+  .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; margin-top: 56px; border-top: 1px solid var(--rule); }
+  .facts div { padding: 30px 30px 30px 0; border-bottom: 1px solid var(--rule); }
+  .facts div:nth-child(odd) { border-right: 1px solid var(--rule); }
+  .facts div:nth-child(even) { padding-left: 30px; }
+  .facts b { display: block; font: 400 28px var(--serif); letter-spacing: -0.02em; margin-bottom: 6px; }
+  .facts span { color: var(--ink-2); font-size: 17px; }
 
-  /* Build */
+  .build { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 64px; align-items: center; }
   pre {
-    margin: 0; background: #07090b; border: 1px solid var(--line); border-radius: var(--radius);
-    padding: 22px 24px; overflow-x: auto; font-size: 14.5px; line-height: 1.75; color: #cfd6e0;
+    margin: 0; background: var(--ink); color: #e9e5dc; border-radius: 22px; padding: 30px 32px;
+    font: 15px/1.9 var(--mono); overflow-x: auto;
   }
-  pre .c { color: #5f6b7a; }
-  pre .p { color: var(--accent); user-select: none; }
-  .req { color: var(--muted); font-size: 15px; margin-top: 16px; }
+  pre .c { color: #807b70; }
+  pre .p { color: #ff8a6a; user-select: none; }
+  .small { font-size: 15px; color: var(--ink-3); }
 
-  /* FAQ */
-  details { border-bottom: 1px solid var(--line); padding: 20px 0; }
-  details:first-of-type { border-top: 1px solid var(--line); }
-  summary { cursor: pointer; font-weight: 600; font-size: 18px; list-style: none; display: flex; justify-content: space-between; gap: 16px; }
-  summary::-webkit-details-marker { display: none; }
-  summary::after { content: "+"; color: var(--muted); font-weight: 400; font-size: 22px; line-height: 1; }
-  details[open] summary::after { content: "–"; }
-  details p { color: var(--muted); margin: 12px 0 0; max-width: 46em; }
+  .faq details { border-top: 1px solid var(--rule); padding: 26px 0; }
+  .faq details:last-child { border-bottom: 1px solid var(--rule); }
+  .faq summary { cursor: pointer; list-style: none; font: 400 26px/1.25 var(--serif); letter-spacing: -0.02em; display: flex; justify-content: space-between; gap: 24px; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: "+"; font-family: var(--sans); font-weight: 300; color: var(--ink-3); transition: transform .2s; }
+  .faq details[open] summary::after { transform: rotate(45deg); }
+  .faq details p { color: var(--ink-2); margin: 14px 0 0; max-width: 40em; }
 
-  /* Final CTA */
-  .final { text-align: center; padding: 104px 0; }
-  .final h2 { margin-bottom: 14px; }
-  .final .lead { margin: 0 auto 32px; }
-  .final .ctas { justify-content: center; }
+  .end { text-align: center; padding-top: 140px; padding-bottom: 120px; }
+  .end h2 { font-size: clamp(44px, 7vw, 88px); margin-bottom: 36px; }
 
-  footer { border-top: 1px solid var(--line); padding: 32px 0; color: var(--muted); font-size: 14px; }
-  footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  footer { border-top: 1px solid var(--rule); padding: 28px 0 40px; font-size: 14px; color: var(--ink-3); }
+  footer .col { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
 
-  @media (max-width: 900px) {
-    nav .links { display: none; }
-    nav .btn { margin-left: auto; }
-    .hero { padding: 56px 0 48px; }
-    .hero .wrap, .split { grid-template-columns: minmax(0, 1fr); gap: 40px; }
-    .grid3 { grid-template-columns: 1fr; }
-    .facts { grid-template-columns: 1fr 1fr; }
-    .ms { grid-template-columns: 1fr; gap: 8px; }
-    section { padding: 64px 0; }
-    .ctas .btn { width: 100%; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
-    .typed .caret { animation: none; }
+  @media (max-width: 860px) {
+    header.top nav a:not(.gh) { display: none; }
+    .hero { padding-top: 56px; padding-bottom: 24px; }
+    .plate { padding: 24px 18px 18px; border-radius: 20px; }
+    .plate-grid { grid-template-columns: 64px minmax(0, 1fr); column-gap: 12px; }
+    .rowlabel { font-size: 10px; }
+    .rowlabel b { font-size: 13px; }
+    .phases { margin-left: 76px; }
+    .phases div span { display: none; }
+    section { padding: 80px 0; }
+    .steps, .build { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+    .timeline li { grid-template-columns: 48px minmax(0, 1fr); }
+    .timeline .s { grid-column: 2; text-align: left; }
+    .facts { grid-template-columns: minmax(0, 1fr); }
+    .facts div, .facts div:nth-child(even) { padding: 24px 0; border-right: 0 !important; }
+    .band { margin: 0 8px; border-radius: 24px; }
+    .btn { width: 100%; justify-content: center; }
   }
 </style>
 </head>
 <body>
 
-<nav>
-  <div class="wrap">
-    <a class="logo" href="#">
-      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#12151a" stroke="#232830"/><path d="M6 16c2-6 4 6 6 0s4 6 6 0 4 6 6 0 2 3 2 0" stroke="#7cf2c4" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
-      wspr
-    </a>
-    <div class="links">
+<header class="top">
+  <div class="col">
+    <a class="mark" href="#">wspr<i>.</i></a>
+    <nav>
       <a href="#how">How it works</a>
       <a href="#status">Status</a>
-      <a href="#privacy">Privacy</a>
       <a href="#faq">FAQ</a>
-    </div>
-    <a class="btn btn-ghost" href="https://github.com/gyanbhambhani/wspr">GitHub</a>
-  </div>
-</nav>
-
-<header class="hero">
-  <div class="wrap">
-    <div>
-      <div class="pill"><span class="dot"></span>Research preview · open source · macOS</div>
-      <h1>Type by whispering.<br><span class="soft">Maybe, someday, by just mouthing.</span></h1>
-      <p class="sub">wspr turns the AirPods you already own into a quiet way to type on your Mac. It uses only their microphone and motion sensors. No camera, no extra hardware, and nothing leaves your computer.</p>
-      <div class="ctas">
-        <a class="btn btn-primary" href="https://github.com/gyanbhambhani/wspr">Follow the build on GitHub</a>
-        <a class="btn btn-ghost" href="#build">Build it yourself</a>
-      </div>
-      <p class="fine">Free and MIT-licensed. There's no download yet: we're still testing whether silent mode is possible at all.</p>
-    </div>
-
-    <div class="viz" aria-label="Illustration of AirPods motion data while mouthing a word">
-      <div class="viz-head"><span>AirPods motion · rotation + accel</span><span class="live">● mouthed</span></div>
-      <canvas id="trace"></canvas>
-      <div class="viz-foot">
-        <div class="typed" id="typed" aria-live="polite"><span class="caret"></span></div>
-        <div class="viz-note">Illustration.<br>Not real data.</div>
-      </div>
-    </div>
+      <a class="gh" href="https://github.com/gyanbhambhani/wspr">GitHub ↗</a>
+    </nav>
   </div>
 </header>
 
-<section id="problem">
-  <div class="wrap split">
-    <div>
-      <div class="eyebrow">Why</div>
-      <h2>Dictation assumes you can talk out loud.</h2>
-      <p class="lead" style="margin-bottom:0">Libraries, open-plan offices, a sleeping partner, a train. Most of the time, speaking to your computer at full volume isn't an option. Typing isn't always one either.</p>
+<main>
+  <div class="hero col">
+    <div class="kicker"><b>●</b>&nbsp; Open source &nbsp;·&nbsp; macOS &nbsp;·&nbsp; research preview</div>
+    <h1>Type by whispering.<br><em>Then by nothing at all.</em></h1>
+    <p class="lede">wspr turns the AirPods you already own into a quiet keyboard for your Mac. It uses their microphone and motion sensors, and nothing else. No camera. Nothing leaves your computer.</p>
+    <div class="actions">
+      <a class="btn dark" href="https://github.com/gyanbhambhani/wspr">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        View on GitHub
+      </a>
+      <a class="btn line" href="#build">Build it yourself</a>
     </div>
-    <ul class="list">
-      <li><span class="k">01</span><div><strong>Whispering is quiet, but ASR hates it.</strong> Speech models are trained on normal voices. Whispered speech loses pitch and much of its energy.</div></li>
-      <li><span class="k">02</span><div><strong>Lip reading needs a camera.</strong> That means pointing a lens at your face all day.</div></li>
-      <li><span class="k">03</span><div><strong>Silent-speech hardware is custom.</strong> Research rigs use EMG electrodes or special earbuds nobody owns.</div></li>
-    </ul>
+    <p class="note">Free, MIT-licensed. No download yet. Whisper mode comes first.</p>
   </div>
-</section>
 
-<section id="how">
-  <div class="wrap">
-    <div class="eyebrow">How it works</div>
-    <h2>Two sensors you already wear.</h2>
-    <p class="lead">AirPods expose their microphone and a head-tracking motion stream to Mac apps. When you speak, your jaw moves, and that movement might be visible to the motion sensors. wspr uses both signals.</p>
-    <div class="grid3">
-      <div class="card">
-        <div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/></svg></div>
-        <h3>Whisper mode</h3>
-        <p>Hold a hotkey and whisper. A Whisper-family speech model runs entirely on your Mac and types the text into whatever app is in front.</p>
-        <span class="tag">Milestone 2</span>
+  <div class="figure col">
+    <figure style="margin:0">
+      <div class="plate">
+        <div class="plate-grid">
+          <div class="rowlabel"><b>Sound</b>mic</div>
+          <canvas id="audio" aria-label="Audio waveform fading from loud to silent"></canvas>
+          <div class="rowlabel"><b>Jaw</b>motion</div>
+          <canvas id="motion" aria-label="Jaw motion trace that stays visible even when silent"></canvas>
+        </div>
+        <div class="phases">
+          <div>Voiced<span>normal speech</span></div>
+          <div>Whispered<span>quiet, breathy</span></div>
+          <div>Mouthed<span>no sound at all</span></div>
+        </div>
       </div>
-      <div class="card">
-        <div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12c2-5 3 5 5 0s3 5 5 0 3 5 5 0 2 3 3 0"/></svg></div>
-        <h3>Silent mode</h3>
-        <p>Mouth words with no sound. A small motion model reads your jaw movement from the AirPods sensors. Version 1 would cover spelling (Alpha, Bravo, Charlie…) and commands.</p>
-        <span class="tag wip">Unproven: being tested now</span>
+      <figcaption>The idea: as speech gets quieter the sound disappears, but your jaw still moves. Illustration, not measured data.</figcaption>
+    </figure>
+  </div>
+
+  <section id="how">
+    <div class="col">
+      <div class="narrow">
+        <div class="label">How it works</div>
+        <h2>Two sensors you <em>already wear.</em></h2>
+        <p class="big">AirPods share their microphone and a head-tracking motion stream with Mac apps. Hold a key, speak quietly, let go. The text appears wherever your cursor is.</p>
       </div>
-      <div class="card">
-        <div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></div>
-        <h3>It learns from you</h3>
-        <p>Every time you whisper, the transcript labels the motion data recorded at the same moment. Silent mode keeps improving from normal use, without a camera and without the cloud.</p>
-        <span class="tag">Milestone 3</span>
+      <div class="steps">
+        <div class="step">
+          <div class="n">01</div>
+          <h3>Whisper mode</h3>
+          <p>A speech model tuned for whispers runs entirely on your Mac. Hold the hotkey, whisper a sentence, and it types into whatever app you're using.</p>
+          <span class="state">In development</span>
+        </div>
+        <div class="step">
+          <div class="n">02</div>
+          <h3>Silent mode</h3>
+          <p>Mouth words without a sound. A small model reads jaw movement from the AirPods' motion sensors. Version 1 would spell with Alpha, Bravo, Charlie and handle simple commands.</p>
+          <span class="state open">Unproven — being tested</span>
+        </div>
+        <div class="step">
+          <div class="n">03</div>
+          <h3>Learns as you use it</h3>
+          <p>Every time you whisper, the transcript labels the motion data recorded at the same moment. Silent mode keeps learning from everyday use, on your Mac only.</p>
+          <span class="state">Planned</span>
+        </div>
       </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<section id="status">
-  <div class="wrap">
-    <div class="eyebrow">Status</div>
-    <h2>Built in the open, gated by evidence.</h2>
-    <p class="lead">The core bet is that jaw movement shows up in AirPods motion data. Nobody knows yet whether it does. So the first milestone measures it, and everything after depends on the answer. If the signal isn't there, we'll publish that too.</p>
-    <div class="roadmap">
-      <div class="ms now"><div class="n">M1</div><div><h3>Research logger + feasibility test</h3><p>Record prompted yes/no trials, voiced, whispered, and mouthed, then check whether a model can tell them apart on sessions it hasn't seen.</p></div><span class="status">in progress</span></div>
-      <div class="ms"><div class="n">M2</div><div><h3>Whisper mode</h3><p>On-device speech recognition tuned for whispering, with word-level timestamps.</p></div><span class="status">next</span></div>
-      <div class="ms"><div class="n">M3</div><div><h3>Silent mode + 60-second enrollment</h3><p>Motion model for the NATO alphabet and commands, personalized on-device. Only if M1 passes.</p></div><span class="status">gated</span></div>
-      <div class="ms"><div class="n">M4</div><div><h3>wspr.app</h3><p>Menu-bar app with a push-to-talk hotkey that types into any app.</p></div><span class="status">planned</span></div>
-      <div class="ms"><div class="n">M5</div><div><h3>DMG release</h3><p>Download, drag to Applications, done. No Python, no Xcode.</p></div><span class="status">planned</span></div>
+  <section id="status" class="band">
+    <div class="col">
+      <div class="narrow">
+        <div class="label">Status</div>
+        <h2>Built in the open. <em>Decided by evidence.</em></h2>
+        <p class="big">Nobody knows yet whether AirPods can feel your jaw move. The first milestone measures exactly that. If the answer is no, we'll publish that too.</p>
+      </div>
+      <ol class="timeline">
+        <li class="now"><span class="m">01</span><div><h3>Feasibility test</h3><p>Record prompted yes / no trials, spoken, whispered and mouthed. Can a model tell them apart on sessions it has never seen?</p></div><span class="s">Now</span></li>
+        <li><span class="m">02</span><div><h3>Whisper mode</h3><p>On-device speech recognition for whispered speech, with word timings.</p></div><span class="s">Next</span></li>
+        <li><span class="m">03</span><div><h3>Silent mode</h3><p>Motion model for spelling and commands, with a 60-second personal setup.</p></div><span class="s">If 01 passes</span></li>
+        <li><span class="m">04</span><div><h3>wspr.app</h3><p>A menu-bar app with a push-to-talk key that types into anything.</p></div><span class="s">Planned</span></li>
+        <li><span class="m">05</span><div><h3>Download</h3><p>A DMG on GitHub. Drag to Applications. No Python, no Xcode.</p></div><span class="s">Planned</span></li>
+      </ol>
     </div>
-  </div>
-</section>
+  </section>
 
-<section id="privacy">
-  <div class="wrap">
-    <div class="eyebrow">Privacy</div>
-    <h2>Your voice and face stay on your Mac.</h2>
-    <p class="lead">wspr is designed so that there's nothing to leak.</p>
-    <div class="facts">
-      <div class="fact"><b>On-device models</b><span>Speech and motion models run locally with Core ML.</span></div>
-      <div class="fact"><b>No camera</b><span>Ever. Only the AirPods' mic and motion sensors.</span></div>
-      <div class="fact"><b>No servers</b><span>No accounts, no cloud sync, no telemetry.</span></div>
-      <div class="fact"><b>Open source</b><span>MIT-licensed. Read every line.</span></div>
+  <section id="privacy">
+    <div class="col">
+      <div class="narrow">
+        <div class="label">Privacy</div>
+        <h2>Your voice stays <em>in the room.</em></h2>
+      </div>
+      <div class="facts">
+        <div><b>On-device</b><span>Speech and motion models run locally on Apple Silicon.</span></div>
+        <div><b>No camera</b><span>Ever. Just the AirPods' microphone and motion sensors.</span></div>
+        <div><b>No servers</b><span>No accounts, no cloud, no telemetry. Nothing to breach.</span></div>
+        <div><b>Open source</b><span>MIT-licensed. Every line is on GitHub.</span></div>
+      </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<section id="build">
-  <div class="wrap split">
-    <div>
-      <div class="eyebrow">Build from source</div>
-      <h2>One command.</h2>
-      <p class="lead" style="margin-bottom:0">Clone the repo and run <code>make app</code>. You only need Xcode; the build script fetches everything else. Want to help answer the big question? Record a few sessions with the research logger. Your data stays on your machine.</p>
-      <p class="req">Requires Apple Silicon, macOS 14+, and AirPods with head tracking (AirPods Pro, AirPods 3/4, AirPods Max).</p>
-    </div>
-    <pre><span class="c"># get the code</span>
-<span class="p">$ </span>git clone https://github.com/gyanbhambhani/wspr.git
+  <section id="build" style="padding-top:0">
+    <div class="col build">
+      <div>
+        <div class="label">Build it</div>
+        <h2>One command.</h2>
+        <p class="big">All you need is Xcode. Want to help answer the big question? Build the research logger and record a few sessions. Your recordings never leave your Mac.</p>
+        <p class="small">Apple Silicon · macOS 14 or later · AirPods Pro, AirPods 3 / 4, or AirPods Max</p>
+      </div>
+      <pre><span class="c"># clone</span>
+<span class="p">$ </span>git clone https://github.com/gyanbhambhani/wspr
 <span class="p">$ </span>cd wspr
 
-<span class="c"># build the research logger into ./build</span>
-<span class="p">$ </span>make app
-
-<span class="c"># open it, saving sessions to ./data/sessions</span>
+<span class="c"># build and open the research logger</span>
 <span class="p">$ </span>make run-logger
 
-<span class="c"># optional: research tools + tests</span>
+<span class="c"># optional: analysis tools and tests</span>
 <span class="p">$ </span>make dev</pre>
-  </div>
-</section>
+    </div>
+  </section>
 
-<section id="faq">
-  <div class="wrap">
-    <div class="eyebrow">FAQ</div>
-    <h2>Questions</h2>
-    <details>
-      <summary>Does silent mode actually work?</summary>
-      <p>We don't know yet, and that's the point of Milestone 1. Apple built the AirPods motion stream for head tracking, so it may be too slow or too smoothed to capture jaw movement. We're measuring it with controlled tests: unseen sessions, permutation tests, and a check that the model isn't just picking up head movement when a word appears. Whatever the answer is, we'll publish it.</p>
-    </details>
-    <details>
-      <summary>Which AirPods work?</summary>
-      <p>Any model with head tracking: AirPods Pro (all generations), AirPods 3 and 4, and AirPods Max. Whisper mode needs only the microphone, so it should work more broadly.</p>
-    </details>
-    <details>
-      <summary>Is it free?</summary>
-      <p>Yes. wspr is MIT-licensed open source, and there's no paid tier.</p>
-    </details>
-    <details>
-      <summary>Does anything get uploaded?</summary>
-      <p>No. Recordings, models, and your personal enrollment data stay in local folders. wspr has no server to send them to.</p>
-    </details>
-    <details>
-      <summary>Why only Mac? What about iPhone?</summary>
-      <p>The goal is typing into desktop apps with a push-to-talk hotkey, which is a Mac workflow. An iPhone app is out of scope for now.</p>
-    </details>
-    <details>
-      <summary>Why not the Mac App Store?</summary>
-      <p>Typing into other apps requires Accessibility access, which the App Store sandbox blocks. wspr will ship as a DMG from GitHub Releases instead. Early builds will be unsigned, so the first time you open one you'll need to right-click it and choose Open.</p>
-    </details>
-  </div>
-</section>
+  <section id="faq" style="padding-top:0">
+    <div class="col faq narrow">
+      <div class="label">Questions</div>
+      <details>
+        <summary>Does silent mode actually work?</summary>
+        <p>Not known yet — that's what the first milestone is for. The AirPods motion stream was built for head tracking and may be too slow or too smoothed to pick up a jaw. We're testing it properly: held-out sessions, permutation tests, and a check that the model isn't just reacting to head movement when a word appears.</p>
+      </details>
+      <details>
+        <summary>Which AirPods work?</summary>
+        <p>Silent mode needs head tracking: AirPods Pro (any generation), AirPods 3 and 4, or AirPods Max. Whisper mode only needs a microphone.</p>
+      </details>
+      <details>
+        <summary>Does anything get uploaded?</summary>
+        <p>No. Recordings, models and your personal setup data stay in local folders. wspr has no server to send them to.</p>
+      </details>
+      <details>
+        <summary>Why isn't it on the Mac App Store?</summary>
+        <p>Typing into other apps needs Accessibility access, which the App Store sandbox doesn't allow. wspr will ship as a download from GitHub.</p>
+      </details>
+      <details>
+        <summary>Is it free?</summary>
+        <p>Yes. MIT-licensed, no paid tier, no account.</p>
+      </details>
+    </div>
+  </section>
 
-<section class="final">
-  <div class="wrap">
-    <h2>Help find out if this works.</h2>
-    <p class="lead">Star the repo to follow along, or build the logger and record some sessions. Every pair of AirPods adds evidence.</p>
-    <div class="ctas">
-      <a class="btn btn-primary" href="https://github.com/gyanbhambhani/wspr">Star wspr on GitHub</a>
-      <a class="btn btn-ghost" href="https://github.com/gyanbhambhani/wspr/blob/main/SPEC.md">Read the spec</a>
+  <div class="end col">
+    <h2>Say less.</h2>
+    <div class="actions">
+      <a class="btn dark" href="https://github.com/gyanbhambhani/wspr">Star wspr on GitHub</a>
     </div>
   </div>
-</section>
+</main>
 
 <footer>
-  <div class="wrap">
-    <span>wspr · MIT License · Not affiliated with Apple. AirPods is a trademark of Apple Inc.</span>
-    <a href="https://github.com/gyanbhambhani/wspr">github.com/gyanbhambhani/wspr</a>
+  <div class="col">
+    <span>wspr · MIT License</span>
+    <span>Not affiliated with Apple. AirPods is a trademark of Apple Inc.</span>
   </div>
 </footer>
 
 <script>
 (() => {
-  const canvas = document.getElementById("trace");
-  const ctx = canvas.getContext("2d");
-  const typedEl = document.getElementById("typed");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const words = ["alpha", "bravo", "charlie", "delta", "echo"];
-  const colors = ["#7cf2c4", "#6aa8ff", "#c79bff"];
-  let w, h, dpr;
-
-  function resize() {
-    dpr = window.devicePixelRatio || 1;
-    w = canvas.clientWidth; h = canvas.clientHeight;
-    canvas.width = w * dpr; canvas.height = h * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const els = [document.getElementById("audio"), document.getElementById("motion")];
+  const ctxs = els.map(c => c.getContext("2d"));
+  function size() {
+    const dpr = window.devicePixelRatio || 1;
+    els.forEach((c, i) => { c.width = c.clientWidth * dpr; c.height = c.clientHeight * dpr; ctxs[i].setTransform(dpr, 0, 0, dpr, 0, 0); });
   }
-  addEventListener("resize", resize);
-  resize();
+  addEventListener("resize", size); size();
 
-  // Pseudo-random but smooth noise.
-  const noise = (x, s) => Math.sin(x * 1.7 + s) * 0.5 + Math.sin(x * 3.1 + s * 2.3) * 0.3 + Math.sin(x * 7.3 + s * 0.7) * 0.2;
-  const period = 3.2; // seconds per word
-  const bump = (t, c, wd) => Math.exp(-0.5 * ((t - c) / wd) ** 2);
-
-  function draw(now) {
-    const t = now / 1000;
-    ctx.clearRect(0, 0, w, h);
-    // Grid
-    ctx.strokeStyle = "rgba(255,255,255,0.05)";
-    ctx.lineWidth = 1;
-    for (let y = 1; y < 4; y++) { ctx.beginPath(); ctx.moveTo(0, h * y / 4); ctx.lineTo(w, h * y / 4); ctx.stroke(); }
-
-    const span = 6; // seconds visible
-    // Shade the "response windows"
-    for (let k = Math.floor((t - span) / period); k <= Math.floor(t / period); k++) {
-      const s = k * period + 0.4, e = s + 1.6;
-      const x0 = w * (1 - (t - s) / span), x1 = w * (1 - (t - e) / span);
-      ctx.fillStyle = "rgba(124,242,196,0.06)";
-      ctx.fillRect(x0, 0, x1 - x0, h);
-    }
-    colors.forEach((col, ci) => {
-      ctx.beginPath();
-      ctx.strokeStyle = col;
-      ctx.globalAlpha = ci === 0 ? 1 : 0.55;
-      ctx.lineWidth = ci === 0 ? 2 : 1.4;
-      const base = h * (0.3 + ci * 0.22);
-      for (let x = 0; x <= w; x += 2) {
-        const ts = t - span * (1 - x / w);
-        const k = Math.floor(ts / period), ph = ts - k * period;
-        const jaw = bump(ph, 0.8 + ci * 0.05, 0.12) - 0.7 * bump(ph, 1.15, 0.1) + 0.6 * bump(ph, 1.5 + (k % 3) * 0.08, 0.12);
-        const y = base - jaw * (h * (ci === 0 ? 0.16 : 0.09)) + noise(ts * 2, ci * 10) * 3;
-        x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+  // Three phases across the width: voiced, whispered, mouthed.
+  const audioGain = x => x < 1 / 3 ? 1 : x < 2 / 3 ? 0.28 : 0.02;
+  const syllable = x => {               // speech-like envelope, same for every phase
+    const p = (x * 3) % 1;
+    return Math.max(0, Math.sin(Math.PI * Math.min(1, p / 0.85))) * (0.6 + 0.4 * Math.sin(p * 19));
+  };
+  function draw(t) {
+    const s = t / 1000;
+    ctxs.forEach((ctx, i) => {
+      const w = els[i].clientWidth, h = els[i].clientHeight, mid = h / 2;
+      ctx.clearRect(0, 0, w, h);
+      // phase dividers
+      ctx.strokeStyle = "#e3ddd0"; ctx.lineWidth = 1;
+      [1 / 3, 2 / 3].forEach(f => { ctx.beginPath(); ctx.moveTo(w * f, 6); ctx.lineTo(w * f, h - 6); ctx.stroke(); });
+      if (i === 0) {
+        // audio: dense vertical bars, amplitude falls off
+        ctx.fillStyle = "#141414";
+        for (let x = 0; x < w; x += 3) {
+          const f = x / w;
+          const a = audioGain(f) * syllable(f) * (0.55 + 0.45 * Math.abs(Math.sin(x * 0.9 + s * 9)));
+          const hh = Math.max(1, a * (h * 0.44));
+          ctx.fillRect(x, mid - hh, 1.6, hh * 2);
+        }
+      } else {
+        // motion: smooth trace, unchanged across phases
+        ctx.strokeStyle = "#e5532d"; ctx.lineWidth = 2.4; ctx.lineJoin = "round";
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += 2) {
+          const f = x / w, p = (f * 3) % 1;
+          const jaw = Math.sin(p * Math.PI * 2 * 2.2 - 0.6) * Math.sin(Math.PI * Math.min(1, p / 0.85));
+          const y = mid - jaw * h * 0.3 + Math.sin(x * 0.05 + s * 2) * 1.5;
+          x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+        }
+        ctx.stroke();
       }
-      ctx.stroke();
     });
-    ctx.globalAlpha = 1;
-
-    // Typed output follows the word cycle.
-    const k = Math.floor(t / period), ph = t - k * period;
-    const shown = words.slice(0, (k % words.length) + (ph > 2.0 ? 1 : 0)).map(wd => wd[0]).join("");
-    const label = ph > 2.0 ? words[k % words.length] : "";
-    typedEl.innerHTML = (shown.toUpperCase() || "") + '<span class="caret"></span>' +
-      (label ? ` <span style="color:#9aa3b2;font-weight:400;font-size:14px">← ${label}</span>` : "");
     if (!reduce) requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
