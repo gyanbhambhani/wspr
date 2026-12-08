@@ -1,69 +1,119 @@
 # wspr
 
-Dictate to your Mac by **whispering** or **silently mouthing** words while wearing AirPods. No camera, no extra hardware: wspr uses only the AirPods microphone and the head-motion sensors that macOS already exposes.
+Dictate to your Mac by **whispering** into your AirPods. Hold a key, whisper, let go, and the text appears wherever your cursor is. Everything runs on your Mac. No camera, no cloud.
 
-> **Status: Milestone 1, research.** The core bet (that jaw movement during speech shows up in AirPods motion data) is unproven. Right now the repo contains a research logger and the analysis that tests this bet. There is no dictation app to download yet.
+Silent mode, where you just *mouth* words, is a research bet. wspr includes everything needed to test and train it, but no silent-mode model ships until real recordings show it works.
 
 ## Download
 
-There is no release yet. When there is, it will be a DMG on the [Releases page](https://github.com/gyanbhambhani/wspr/releases). Releases are currently **unsigned**, so the first launch takes one extra step: right-click wspr in Applications, choose **Open**, then click **Open** again. You only do this once. Don't disable Gatekeeper.
+Get `wspr-<version>.dmg` from [Releases](https://github.com/gyanbhambhani/wspr/releases), open it, and drag wspr to Applications.
+
+Current builds are **unsigned**, so the first time: right-click wspr in Applications → **Open** → **Open**. On macOS 15 and later, if there's no Open button, try to open wspr once, then click **Open Anyway** in System Settings → Privacy & Security. You only do this once. Please don't disable Gatekeeper.
+
+On first launch, wspr walks you through:
+1. connecting your AirPods
+2. microphone access
+3. motion access
+4. Accessibility access (needed to type into other apps)
+5. downloading the speech model (about 650 MB, verified by checksum; the first load takes a couple of minutes while macOS prepares it)
+
+## Use
+
+- **Hold ⌥Space**, whisper, release. The text is typed into the focused app. You can change the hotkey in Settings.
+- **Silent mode** (once a model is installed): hold the key, mouth one NATO word (Alpha, Bravo, …), release. Commands:
+
+  | Mouth | Does |
+  |---|---|
+  | space | types a space |
+  | delete | backspace |
+  | enter | accepts the autocomplete suggestion if there is one, otherwise Return |
+  | send | ⌘↩ |
+  | cancel | erases the word you're spelling |
+
+- **Mode**: Auto uses whisper mode when it hears sound and silent mode otherwise. You can force one in the menu.
+- **Settings**:
+  - microphone, and a "keep mic open" option for faster starts
+  - speech model size
+  - local session saving
+  - launch at login
+  - Research mode, which adds the session logger to the menu
 
 ## Build from source
 
-Requirements: a Mac with Apple Silicon, macOS 14 or later, and Xcode. AirPods with head tracking (AirPods Pro, AirPods 3/4, AirPods Max).
+You need Apple Silicon, macOS 14 or later, and Xcode.
 
 ```sh
-git clone https://github.com/gyanbhambhani/wspr.git
-cd wspr
-make app          # builds ./build/WsprLogger.app (fetches a pinned XcodeGen if you don't have it)
-make run-logger   # same, but saves sessions to ./data/sessions and opens the app
+git clone https://github.com/gyanbhambhani/wspr.git && cd wspr
+make app          # ./build/wspr.app (fetches a pinned XcodeGen if needed)
+make run          # build and open
+make logger       # ./build/WsprLogger.app, the research logger
 make dev          # also sets up the Python research tools (needs uv: brew install uv)
 make test         # Swift + Python tests
+make dmg          # ./build/wspr-<version>.dmg (see RELEASING.md)
 ```
 
-## Milestone 1: is the signal there?
+## Status
 
-### 1. Record
+| Milestone | State |
+|---|---|
+| 1. Logger + feasibility test | Built and tested on synthetic data. **Waiting on real recordings** (protocol below). |
+| 2. Whisper mode | Built. WhisperKit, pinned and checksummed models. Evaluated so far on macOS text-to-speech only (below). |
+| 3. Silent-mode model + enrollment | Pipeline built and parity-tested (Python ⇄ Swift ⇄ Core ML). **No model trained**: needs recordings, and depends on milestone 1. |
+| 4. wspr.app | Built: menu bar, hotkey, onboarding, typing, enrollment, settings. End-to-end demo on real AirPods pending. |
+| 5. DMG + release | `make dmg` and the tag-triggered release workflow work, unsigned. Signing is ready once secrets exist. |
 
-1. Put in your AirPods. In **System Settings → Sound → Input**, select the AirPods.
-2. Run `make run-logger`. Allow **Motion & Fitness** and **Microphone** access when asked.
-3. Check the left panel: "AirPods motion: connected", a live motion rate, and the audio input showing your AirPods.
-4. Fill in your user id, choose a mode, and press **Start session** (⌘↩). Keyboard shortcuts during a session: **P** pause (takes effect after the current trial), **⌫** discard the last trial, **Esc** stop.
+### Whisper mode so far (text-to-speech proxy, not real whispering)
 
-Each session starts with 5 s of sitting still, then a single nod (used to check timing). After that, words appear one at a time. When a word appears, respond to it for 2 seconds:
+50 sentences spoken by macOS `say` (voice "Samantha") and by its "Whisper" voice, transcribed by the shipping engine on an M5 Pro:
 
-- **voiced**: say it normally
-- **whisper**: whisper it
-- **mouthed**: move your mouth as if speaking, with no sound and no breath
-- **rest** (shown as the word "rest"): do nothing
+| Model | Voiced WER | Whispered WER | Median latency |
+|---|---|---|---|
+| tiny.en | 1.7% | 29.9% | 0.04 s |
+| base.en | 2.8% | 16.3% | 0.05 s |
+| small.en | 1.1% | 10.2% | 0.13 s |
+| large-v3 turbo (default) | 1.1% | 6.9% | 0.39 s |
 
-Keep your head still and look at the screen.
+Real whispering through the AirPods' call-mode microphone will be harder. Re-run with recorded `sentences` sessions (below).
 
-**Protocol:** record 3 sessions of each mode (voiced, whisper, mouthed), using the **Yes / No** prompt set with 40 reps per label. That's 9 sessions of about 5 minutes each. Take breaks between sessions. Seated, head still.
+## Research protocol
 
-### 2. Analyze
+Do these with the logger (`make run-logger`, or Research mode in wspr). In System Settings → Sound, set the AirPods as the input. Sit still and keep your head still.
 
-```sh
-cd ml
-uv run python scripts/inspect_session.py ../data/sessions/<session>   # per-session check
-uv run python scripts/feasibility.py ../data/sessions/*              # the gate
-```
+1. **Is the jaw signal there? (Milestone 1)** Record 3 sessions each of *voiced*, *whisper* and *mouthed*, using the **Yes / No** set with 40 reps per label (about 5 min each). Then run:
+   ```sh
+   cd ml
+   uv run python scripts/inspect_session.py ../data/sessions/<one session>
+   uv run python scripts/feasibility.py ../data/sessions/*
+   ```
+2. **Whisper accuracy (Milestone 2)**: record 1 *voiced* and 1 *whisper* session with the **Sentences** set. Then run:
+   ```sh
+   make asr-eval && cd ml
+   uv run python scripts/eval_asr.py ../data/sessions/*   # only `sentences` sessions are used
+   ```
+3. **Silent mode (Milestone 3, only if step 1 passes)**: record at least 3 *mouthed* sessions with the **NATO** and **Commands** sets. Then run:
+   ```sh
+   uv run python scripts/train_motion.py ../data/sessions/*_mouthed --selflabel ../data/sessions/*_whisper
+   uv run python scripts/enroll.py --checkpoint checkpoints/motion-v1 --enroll <session> --test <session>
+   uv run python scripts/export_coreml.py checkpoints/motion-v1          # → mac/Models, bundled by make app
+   ```
+   To try a model without rebuilding, copy the exported files to `~/Library/Application Support/wspr/motion/`.
 
-`inspect_session.py` validates the files and reports the measured motion sample rate, jitter, gaps, and which bud the data came from. It also reports the nod timing and audio-vs-motion onset alignment, and plots everything to `reports/<session>/`.
-
-`feasibility.py` trains logistic regression, random forest, and a small CNN with leave-one-session-out cross-validation and permutation tests. It writes `reports/feasibility.md`.
-
-## Privacy
-
-Recordings stay on your Mac. `data/` and `reports/` are gitignored, and nothing is ever uploaded.
+Reports go to `reports/`. Recordings stay in `data/`. Both are gitignored, and nothing is uploaded.
 
 ## Layout
 
-- `mac/WsprCore`: Swift package with capture, clock handling, session file format, and prompt protocol
-- `mac/WsprLogger`: the research logger app
-- `ml/`: Python analysis and training (research only; the shipped app never needs Python)
-- `SPEC.md`: full project spec and milestones
+- `mac/WsprCore`: Swift package
+  - capture, clock, session format, prompts
+  - motion preprocessing and classifier, prototypes, spelling
+  - `WsprASR`: WhisperKit and the model store
+  - `wspr-asr-eval` CLI
+- `mac/Wspr`: the menu-bar app
+- `mac/WsprLogger`: the research logger
+- `ml/`: Python research and training (the app never needs Python)
+- `release/`: DMG script and art
+- `site/`: website
+- `SPEC.md`, `RELEASING.md`
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). WhisperKit and the OpenAI Whisper weights are MIT-licensed as well.

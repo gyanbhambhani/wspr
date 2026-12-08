@@ -11,11 +11,13 @@ jobs:
       - name: Swift tests (WsprCore)
         run: cd mac/WsprCore && swift test
       - name: make app from a fresh clone (fetches pinned XcodeGen)
-        run: make app
+        run: make app logger
+      - name: Unsigned DMG
+        run: make dmg
       - uses: actions/upload-artifact@v4
         with:
-          name: WsprLogger.app
-          path: build/WsprLogger.app
+          name: wspr-dmg
+          path: build/wspr-*.dmg*
 
   python:
     runs-on: macos-15

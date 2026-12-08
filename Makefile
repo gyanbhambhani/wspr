@@ -22,7 +22,7 @@ help:
 	@echo "make run-logger   Build, point its data folder at ./data/sessions, and open it"
 	@echo "make dev          make app + Python research env (uv) + synthetic-data smoke tests"
 	@echo "make test         Swift tests + Python tests"
-	@echo "make dmg          Release DMG (Milestone 5, not built yet)"
+	@echo "make dmg          Release DMG into ./build (unsigned unless signing env vars are set; see RELEASING.md)"
 	@echo "make clean        Remove ./build and the generated Xcode project"
 
 .PHONY: check-xcode
@@ -86,8 +86,8 @@ test: check-xcode check-uv
 	@cd ml && uv run --quiet pytest -q
 
 .PHONY: dmg
-dmg:
-	@echo "The release DMG is Milestone 5 and isn't implemented yet."; exit 1
+dmg: check-xcode
+	@release/build_dmg.sh $(VERSION)
 
 .PHONY: clean
 clean:
