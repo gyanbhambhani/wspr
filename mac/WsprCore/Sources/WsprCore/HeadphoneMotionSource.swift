@@ -1,9 +1,14 @@
 import CoreMotion
 import Foundation
+import os
+
+let motionLog = Logger(subsystem: "io.github.gyanbhambhani.wspr", category: "motion")
 
 /// Wraps `CMHeadphoneMotionManager`. Callbacks arrive on a private serial queue.
 public final class HeadphoneMotionSource: NSObject, CMHeadphoneMotionManagerDelegate, @unchecked Sendable {
     private let manager = CMHeadphoneMotionManager()
+    /// AirPods only stream motion while audio is playing to them; keep a silent stream open.
+    private let keepAlive = SilentOutput()
     private let queue: OperationQueue = {
         let q = OperationQueue()
         q.name = "wspr.headphone-motion"
@@ -35,18 +40,34 @@ public final class HeadphoneMotionSource: NSObject, CMHeadphoneMotionManagerDele
         }
     }
 
+    private var loggedFirstSample = false
+
     public func start() {
+        motionLog.notice("start: available=\(self.manager.isDeviceMotionAvailable) active=\(self.manager.isDeviceMotionActive) auth=\(Self.authorizationDescription, privacy: .public)")
+        keepAlive.start()
         guard !manager.isDeviceMotionActive else { return }
+        loggedFirstSample = false
         manager.startDeviceMotionUpdates(to: queue) { [weak self] motion, error in
             guard let self else { return }
             let received = Clock.now()
-            if let error { self.onError?(error); return }
+            if let error {
+                motionLog.error("motion error: \(error.localizedDescription, privacy: .public) (\((error as NSError).code))")
+                self.onError?(error); return
+            }
             guard let m = motion else { return }
+            if !self.loggedFirstSample {
+                self.loggedFirstSample = true
+                motionLog.notice("first motion sample t=\(m.timestamp) location=\(m.sensorLocation.rawValue)")
+            }
             self.onSample?(Self.sample(from: m), received)
         }
+        motionLog.notice("startDeviceMotionUpdates called; active=\(self.manager.isDeviceMotionActive)")
     }
 
-    public func stop() { manager.stopDeviceMotionUpdates() }
+    public func stop() {
+        manager.stopDeviceMotionUpdates()
+        keepAlive.stop()
+    }
 
     deinit { manager.stopDeviceMotionUpdates() }
 
@@ -67,10 +88,12 @@ public final class HeadphoneMotionSource: NSObject, CMHeadphoneMotionManagerDele
     }
 
     public func headphoneMotionManagerDidConnect(_ manager: CMHeadphoneMotionManager) {
+        motionLog.notice("headphones connected")
         onConnectionChange?(true)
     }
 
     public func headphoneMotionManagerDidDisconnect(_ manager: CMHeadphoneMotionManager) {
+        motionLog.notice("headphones disconnected")
         onConnectionChange?(false)
     }
 }

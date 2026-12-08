@@ -16,7 +16,8 @@ XCODEGEN         := $(shell command -v xcodegen 2>/dev/null || echo $(XCODEGEN_L
 .PHONY: help
 help:
 	@echo "make app          Build wspr.app (the menu-bar dictation app) into ./build"
-	@echo "make run          Build wspr.app and open it"
+	@echo "make install      Build wspr.app, install it as /Applications/wspr.app (the one copy to use), reset its Accessibility grant"
+	@echo "make run          make install, then open /Applications/wspr.app"
 	@echo "make logger       Build the research logger (WsprLogger.app) into ./build"
 	@echo "make asr-eval     Build the wspr-asr-eval CLI used by ml/scripts/eval_asr.py"
 	@echo "make run-logger   Build, point its data folder at ./data/sessions, and open it"
@@ -57,9 +58,24 @@ app: project
 	@rm -rf $(BUILD)/wspr.app && cp -R "$(DERIVED)/Build/Products/Release/wspr.app" $(BUILD)/
 	@echo "Built $(BUILD)/wspr.app"
 
+APP_ID      := io.github.gyanbhambhani.wspr
+
+# Every unsigned/ad-hoc build has a new code signature, so macOS silently stops
+# honouring the previous Accessibility grant (the toggle stays on but does nothing).
+# Installing replaces the single /Applications copy and clears the stale entry so
+# the next launch asks again.
+.PHONY: install
+install: app
+	@pkill -x wspr 2>/dev/null; sleep 0.5; true
+	@rm -rf /Applications/wspr.app && ditto $(BUILD)/wspr.app /Applications/wspr.app
+	@tccutil reset Accessibility $(APP_ID) >/dev/null 2>&1 || true
+	@tccutil reset ListenEvent $(APP_ID) >/dev/null 2>&1 || true
+	@tccutil reset PostEvent $(APP_ID) >/dev/null 2>&1 || true
+	@echo "Installed /Applications/wspr.app. Open it and grant Accessibility again when asked."
+
 .PHONY: run
-run: app
-	@open $(BUILD)/wspr.app
+run: install
+	@open /Applications/wspr.app
 
 .PHONY: asr-eval
 asr-eval: check-xcode
