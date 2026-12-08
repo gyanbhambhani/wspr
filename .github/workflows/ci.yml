@@ -1,0 +1,26 @@
+name: ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  swift:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Swift tests (WsprCore)
+        run: cd mac/WsprCore && swift test
+      - name: make app from a fresh clone (fetches pinned XcodeGen)
+        run: make app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WsprLogger.app
+          path: build/WsprLogger.app
+
+  python:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Python tests (synthetic data)
+        run: cd ml && uv sync --locked && uv run pytest -q

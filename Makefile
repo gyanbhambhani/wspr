@@ -1,0 +1,78 @@
+# wspr build entry points. Run `make help`.
+SHELL := /bin/bash
+.DEFAULT_GOAL := help
+
+ROOT        := $(CURDIR)
+BUILD       := $(ROOT)/build
+DERIVED     := $(BUILD)/DerivedData
+PROJECT     := mac/wspr.xcodeproj
+LOGGER_ID   := io.github.gyanbhambhani.wspr.logger
+
+XCODEGEN_VERSION := 2.49.0
+XCODEGEN_SHA256  := ae5598b33a19ad1e23e775d6648f97375c3529c970905f489358a21055b65e53
+XCODEGEN_LOCAL   := $(BUILD)/tools/xcodegen/bin/xcodegen
+XCODEGEN         := $(shell command -v xcodegen 2>/dev/null || echo $(XCODEGEN_LOCAL))
+
+.PHONY: help
+help:
+	@echo "make app          Build what's ready to ship into ./build (Milestone 1: WsprLogger.app)"
+	@echo "make logger       Build WsprLogger.app into ./build"
+	@echo "make run-logger   Build, point its data folder at ./data/sessions, and open it"
+	@echo "make dev          make app + Python research env (uv) + synthetic-data smoke tests"
+	@echo "make test         Swift tests + Python tests"
+	@echo "make dmg          Release DMG (Milestone 5, not built yet)"
+	@echo "make clean        Remove ./build and the generated Xcode project"
+
+.PHONY: check-xcode
+check-xcode:
+	@xcode-select -p >/dev/null 2>&1 || { echo "error: Xcode command-line tools not found. Install Xcode from the App Store, then run: xcode-select --install"; exit 1; }
+	@xcodebuild -version >/dev/null 2>&1 || { echo "error: xcodebuild is not usable. Open Xcode once to accept the license, or run: sudo xcodebuild -license accept && xcodebuild -runFirstLaunch"; exit 1; }
+
+$(XCODEGEN_LOCAL):
+	@echo "XcodeGen not installed; fetching pinned $(XCODEGEN_VERSION) into build/tools"
+	@mkdir -p $(BUILD)/tools
+	@curl -fsSL -o $(BUILD)/tools/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/download/$(XCODEGEN_VERSION)/xcodegen.zip
+	@echo "$(XCODEGEN_SHA256)  $(BUILD)/tools/xcodegen.zip" | shasum -a 256 -c - >/dev/null || { echo "error: XcodeGen checksum mismatch"; rm -f $(BUILD)/tools/xcodegen.zip; exit 1; }
+	@cd $(BUILD)/tools && unzip -qo xcodegen.zip && rm xcodegen.zip
+
+.PHONY: project
+project: check-xcode $(if $(shell command -v xcodegen 2>/dev/null),,$(XCODEGEN_LOCAL))
+	@cd mac && $(XCODEGEN) generate --quiet
+
+.PHONY: logger
+logger: project
+	@set -o pipefail; xcodebuild -project $(PROJECT) -scheme WsprLogger -configuration Release \
+		-derivedDataPath $(DERIVED) CODE_SIGN_IDENTITY=- build | grep -E "error|warning: |BUILD" || true
+	@test -d "$(DERIVED)/Build/Products/Release/WsprLogger.app" || { echo "error: build failed; rerun without the filter: xcodebuild -project $(PROJECT) -scheme WsprLogger build"; exit 1; }
+	@rm -rf $(BUILD)/WsprLogger.app && cp -R "$(DERIVED)/Build/Products/Release/WsprLogger.app" $(BUILD)/
+	@echo "Built $(BUILD)/WsprLogger.app"
+
+.PHONY: app
+app: logger
+
+.PHONY: run-logger
+run-logger: logger
+	@mkdir -p $(ROOT)/data/sessions
+	@defaults write $(LOGGER_ID) dataDir "$(ROOT)/data/sessions"
+	@open $(BUILD)/WsprLogger.app
+
+.PHONY: check-uv
+check-uv:
+	@command -v uv >/dev/null 2>&1 || { echo "error: uv not found. Install it: brew install uv  (or see https://docs.astral.sh/uv/)"; exit 1; }
+
+.PHONY: dev
+dev: app check-uv
+	@cd ml && uv sync --quiet && uv run --quiet pytest -q
+
+.PHONY: test
+test: check-xcode check-uv
+	@set -o pipefail; cd mac/WsprCore && swift test 2>&1 | grep -E "error:|failed|Executed [0-9]+ tests" | tail -2
+	@cd ml && uv run --quiet pytest -q
+
+.PHONY: dmg
+dmg:
+	@echo "The release DMG is Milestone 5 and isn't implemented yet."; exit 1
+
+.PHONY: clean
+clean:
+	rm -rf $(BUILD) $(PROJECT)

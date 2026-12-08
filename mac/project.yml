@@ -1,0 +1,52 @@
+name: wspr
+options:
+  bundleIdPrefix: io.github.gyanbhambhani.wspr
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    DEVELOPMENT_TEAM: ""
+    ENABLE_HARDENED_RUNTIME: YES
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+packages:
+  WsprCore:
+    path: WsprCore
+targets:
+  WsprLogger:
+    type: application
+    platform: macOS
+    sources: [WsprLogger]
+    dependencies:
+      - package: WsprCore
+    entitlements:
+      path: WsprLogger/WsprLogger.entitlements
+      properties:
+        com.apple.security.device.audio-input: true
+    info:
+      path: WsprLogger/Info.plist
+      properties:
+        CFBundleDisplayName: wspr logger
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.developer-tools
+        NSMicrophoneUsageDescription: wspr logger records your AirPods microphone into local research sessions. Nothing is uploaded.
+        NSMotionUsageDescription: wspr logger records AirPods head motion into local research sessions to study whether mouthed words are detectable. Nothing is uploaded.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.gyanbhambhani.wspr.logger
+        PRODUCT_NAME: WsprLogger
+        GENERATE_INFOPLIST_FILE: NO
+schemes:
+  WsprLogger:
+    build:
+      targets:
+        WsprLogger: all
+    test:
+      targets:
+        - package: WsprCore/WsprCoreTests
