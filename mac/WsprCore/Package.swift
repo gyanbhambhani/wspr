@@ -18,6 +18,7 @@ let package = Package(
             "WsprCore", .product(name: "WhisperKit", package: "WhisperKit"),
         ], path: "Sources/WsprASR", resources: [.copy("Resources/models.json")]),
         .executableTarget(name: "wspr-asr-eval", dependencies: ["WsprASR"], path: "Sources/wspr-asr-eval"),
-        .testTarget(name: "WsprCoreTests", dependencies: ["WsprCore", "WsprASR"], path: "Tests/WsprCoreTests"),
+        .testTarget(name: "WsprCoreTests", dependencies: ["WsprCore", "WsprASR"], path: "Tests/WsprCoreTests",
+                    resources: [.copy("Fixtures")]),
     ]
 )

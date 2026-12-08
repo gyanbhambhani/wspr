@@ -1,0 +1,99 @@
+π
+
+	embedding
+*
+@†ÄR
+logits
+*
+†Ä¢Ü
+%wspr silent-mode MotionHead (fixture)¢:
+,com.github.apple.coremltools.conversion_date
+2026-12-07¢+
+$com.github.apple.coremltools.version9.0¢:
++com.github.apple.coremltools.source_dialectTorchScript¢4
+#com.github.apple.coremltools.sourcetorch==2.15.0≤ÿÍ
+main·
+
+	embedding
+
+
+@CoreML7¥
+CoreML7®logitsv
+const
+linear_bias
+
+
+*!
+name
+
+"
+linear_bias*-
+val&
+
+
+
+
+
+(¿ΩüU¡Ω¥ì™Ω˘Ú∏=í
+const#
+linear_weight
+
+
+@*#
+name
+
+"
+linear_weight*?
+val8
+
+
+@*"
+@model_path/weights/weight.bin@ê
+linear
+x
+
+	embedding
+weight
+
+linear_weight
+bias
+
+linear_bias
+logits
+
+
+*
+name
+
+"
+
+linear_0"Ê
+	buildInfoÿ"
+
+
+≈"¬
+6
+!
+
+"
+coremltools-version
+	
+"
+9.0
+A
+)
+!
+"
+coremltools-component-torch
+
+
+"
+2.15.0
+E
+(
+ 
+"
+coremltools-source-dialect
+
+"
+TorchScript

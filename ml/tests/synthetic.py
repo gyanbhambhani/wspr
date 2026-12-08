@@ -34,6 +34,17 @@ def _bump(t, center, width):
     return np.exp(-0.5 * ((t - center) / width) ** 2)
 
 
+MOTION_KEYS = ["rot_x", "rot_y", "rot_z", "uacc_x", "uacc_y", "uacc_z"]
+
+
+def label_template(label: str) -> list[tuple[str, float, float, float]]:
+    """Deterministic per-label pattern: 2–3 bumps (channel, offset after cue, width, sign)."""
+    import zlib
+    r = np.random.default_rng(zlib.crc32(label.encode()))
+    return [(MOTION_KEYS[r.integers(len(MOTION_KEYS))], float(r.uniform(0.3, 1.4)),
+             float(r.uniform(0.08, 0.2)), float(r.choice([-1, 1]))) for _ in range(int(r.integers(2, 4)))]
+
+
 def write_wav(path: Path, x: np.ndarray, rate: int, header_bytes: int | None = None):
     pcm = (np.clip(x, -1, 1) * 32767).round().astype("<i2").tobytes()
     n = len(pcm) if header_bytes is None else header_bytes
@@ -91,6 +102,11 @@ def make_session(root: Path, session_id: str = "20260101-000000_synth_mouthed", 
     nod_peak = nod_cue + nod_latency
     ch["rot_x"] += 1.0 * _bump(mt, nod_peak, 0.08)
     for ev in trials:
+        lab = ev["label"]
+        if lab not in ("yes", "no", "rest"):
+            jitter = rng.normal(0, 0.05)
+            for key, off, width, sign in label_template(lab):
+                ch[key] += sign * signal * 0.05 * _bump(mt, ev["t_cue"] + off + jitter, width)
         if ev["label"] == "yes":
             ch["uacc_z"] += signal * 0.05 * _bump(mt, ev["t_cue"] + 0.6, 0.15)
         elif ev["label"] == "no":

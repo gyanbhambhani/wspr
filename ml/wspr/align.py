@@ -102,9 +102,12 @@ def primary_stream(motion: pd.DataFrame) -> tuple[pd.DataFrame, str]:
 
     Mixing buds would splice two different sensors' frames; dropped samples become gaps.
     """
-    counts = motion["sensor_location"].value_counts()
-    loc = str(counts.index[0])
-    m = motion[motion["sensor_location"] == loc].sort_values("t")
+    # Most samples wins; ties go to the bud that appears first (mirrored in Swift).
+    locs = motion["sensor_location"].tolist()
+    order = {l: i for i, l in reversed(list(enumerate(locs)))}
+    counts = motion["sensor_location"].value_counts().to_dict()
+    loc = str(min(counts, key=lambda l: (-counts[l], order[l])))
+    m = motion[motion["sensor_location"] == loc].sort_values("t", kind="stable")
     m = m.drop_duplicates(subset="t", keep="first").reset_index(drop=True)
     return m, loc
 
