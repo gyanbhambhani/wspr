@@ -51,7 +51,7 @@ def run(session_dirs: list[Path], models: list[str], preprocess: list[str], out_
             print(f"skip {d.name}: {errors[0]}", file=sys.stderr)
             continue
         s = load_session(d)
-        if s.meta["prompt_set"] != "sentences":
+        if not (s.meta["prompt_set"] == "sentences" or s.meta["prompt_set"].startswith("harvard")):
             continue
         sessions.append(s)
     if not sessions:

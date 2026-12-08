@@ -84,7 +84,19 @@ public struct PromptSet: Codable, Hashable, Identifiable, Sendable {
         "Good night and see you in the morning",
     ], responseWindow: 5.0)
 
-    public static let builtIn: [PromptSet] = [.yesno, .nato, .commands, .sentences]
+    /// The Harvard sentences in six parts of 120 (about 15 minutes each at 1 rep). Used to
+    /// record whispered training/eval data for fine-tuning the speech model. The label is
+    /// the reference transcript.
+    public static let harvard: [PromptSet] = (0..<6).map { part in
+        PromptSet(id: "harvard\(part + 1)", title: "Harvard sentences \(part + 1)/6 (ASR training)",
+                  labels: Array(HarvardSentences.all[(part * 120)..<((part + 1) * 120)]),
+                  responseWindow: 5.0)
+    }
+
+    public static let builtIn: [PromptSet] = [.yesno, .nato, .commands, .sentences] + harvard
+
+    /// Sets whose labels are full reference sentences (ASR evaluation / training).
+    public var isSentenceSet: Bool { id == "sentences" || id.hasPrefix("harvard") }
 
     public static func named(_ id: String) -> PromptSet? { builtIn.first { $0.id == id } }
 }

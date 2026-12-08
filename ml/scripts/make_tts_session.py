@@ -39,16 +39,17 @@ def tts(text: str, voice: str, rate: int, tmp: Path) -> np.ndarray:
     return x
 
 
-def build(root: Path, mode: str, voice: str, texts: list[str], rate: int = 16000, seed: int = 0) -> Path:
+def build(root: Path, mode: str, voice: str, texts: list[str], rate: int = 16000, seed: int = 0,
+          whisper_gain: float = 0.25, noise_sd: float = 0.002, tag: str = "tts") -> Path:
     rng = np.random.default_rng(seed)
-    sid = f"20260101-0{'1' if mode == 'voiced' else '2'}0000_tts_{mode}"
+    sid = f"20260101-0{'1' if mode == 'voiced' else '2'}0000_{tag}_{mode}"
     d = root / sid
     d.mkdir(parents=True, exist_ok=False)
     t0 = 2000.0
     first_ticks = seconds_to_ticks(t0)
     a0 = ticks_to_seconds(first_ticks)
     chunks, events, t = [], [], a0
-    noise = lambda n: rng.normal(0, 0.002, n).astype(np.float32)
+    noise = lambda n: rng.normal(0, noise_sd, n).astype(np.float32)
     with tempfile.TemporaryDirectory() as td:
         lead = noise(int(1.0 * rate)); chunks.append(lead); t += len(lead) / rate
         for i, text in enumerate(texts):
@@ -56,7 +57,7 @@ def build(root: Path, mode: str, voice: str, texts: list[str], rate: int = 16000
             sil = noise(int(1.3 * rate)); chunks.append(sil); t += len(sil) / rate
             cue = t
             x = tts(text, voice, rate, Path(td))
-            x = x * (0.25 if mode == "whisper" else 1.0) + noise(len(x))
+            x = x * (whisper_gain if mode == "whisper" else 1.0) + noise(len(x))
             win = max(5.0, len(x) / rate + 0.3)
             tail = noise(int((win - len(x) / rate) * rate))
             chunks += [x.astype(np.float32), tail]
@@ -88,10 +89,17 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("root", type=Path)
     ap.add_argument("--n", type=int, default=50)
+    ap.add_argument("--whisper-gain", type=float, default=0.25,
+                    help="scale applied to the whisper voice (0.03 ~ a quiet whisper on a headset mic)")
+    ap.add_argument("--noise-sd", type=float, default=0.002, help="background noise std (full scale = 1)")
+    ap.add_argument("--tag", default="tts", help="session-id tag, e.g. ttsquiet")
+    ap.add_argument("--modes", nargs="+", default=["voiced", "whisper"])
     args = ap.parse_args(argv)
     texts = sentences()[: args.n]
     for mode, voice in [("voiced", "Samantha"), ("whisper", "Whisper")]:
-        print(build(args.root, mode, voice, texts))
+        if mode in args.modes:
+            print(build(args.root, mode, voice, texts, whisper_gain=args.whisper_gain,
+                        noise_sd=args.noise_sd, tag=args.tag))
     return 0
 
 
