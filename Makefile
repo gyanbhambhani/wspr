@@ -42,12 +42,23 @@ $(XCODEGEN_LOCAL):
 project: check-xcode $(if $(shell command -v xcodegen 2>/dev/null),,$(XCODEGEN_LOCAL))
 	@cd mac && $(XCODEGEN) generate --quiet
 
+# Local builds are re-signed with a stable self-signed identity (created once by
+# release/dev_signing.sh) so macOS keeps Accessibility/Motion/Mic grants across
+# rebuilds. Set ADHOC=1 to skip. Release DMGs are signed by release/build_dmg.sh.
+define devsign
+if [ -z "$(ADHOC)" ] && ID=$$(release/dev_signing.sh 2>/dev/null); then \
+  codesign --force --deep --options runtime --entitlements $(2) -s "$$ID" $(1) 2>/dev/null \
+  && echo "Signed with \"$$ID\" (permission grants persist across rebuilds)"; \
+else echo "Ad-hoc signed (permission grants reset on every rebuild)"; fi
+endef
+
 .PHONY: logger
 logger: project
 	@set -o pipefail; xcodebuild -project $(PROJECT) -scheme WsprLogger -configuration Release \
 		-derivedDataPath $(DERIVED) CODE_SIGN_IDENTITY=- build | grep -E "error|warning: |BUILD" || true
 	@test -d "$(DERIVED)/Build/Products/Release/WsprLogger.app" || { echo "error: build failed; rerun without the filter: xcodebuild -project $(PROJECT) -scheme WsprLogger build"; exit 1; }
 	@rm -rf $(BUILD)/WsprLogger.app && cp -R "$(DERIVED)/Build/Products/Release/WsprLogger.app" $(BUILD)/
+	@$(call devsign,$(BUILD)/WsprLogger.app,mac/WsprLogger/WsprLogger.entitlements)
 	@echo "Built $(BUILD)/WsprLogger.app"
 
 .PHONY: app
@@ -56,22 +67,21 @@ app: project
 		-derivedDataPath $(DERIVED) CODE_SIGN_IDENTITY=- build | grep -E "error|warning: |BUILD" || true
 	@test -d "$(DERIVED)/Build/Products/Release/wspr.app" || { echo "error: build failed; rerun without the filter: xcodebuild -project $(PROJECT) -scheme Wspr build"; exit 1; }
 	@rm -rf $(BUILD)/wspr.app && cp -R "$(DERIVED)/Build/Products/Release/wspr.app" $(BUILD)/
+	@$(call devsign,$(BUILD)/wspr.app,mac/Wspr/Wspr.entitlements)
 	@echo "Built $(BUILD)/wspr.app"
 
 APP_ID      := io.github.gyanbhambhani.wspr
 
-# Every unsigned/ad-hoc build has a new code signature, so macOS silently stops
-# honouring the previous Accessibility grant (the toggle stays on but does nothing).
-# Installing replaces the single /Applications copy and clears the stale entry so
-# the next launch asks again.
+# Installs the single copy to use. Ad-hoc builds get a new signature each time, which
+# silently voids the old Accessibility grant, so for those the stale entry is cleared.
 .PHONY: install
 install: app
 	@pkill -x wspr 2>/dev/null; sleep 0.5; true
 	@rm -rf /Applications/wspr.app && ditto $(BUILD)/wspr.app /Applications/wspr.app
-	@tccutil reset Accessibility $(APP_ID) >/dev/null 2>&1 || true
-	@tccutil reset ListenEvent $(APP_ID) >/dev/null 2>&1 || true
-	@tccutil reset PostEvent $(APP_ID) >/dev/null 2>&1 || true
-	@echo "Installed /Applications/wspr.app. Open it and grant Accessibility again when asked."
+	@if codesign -dv /Applications/wspr.app 2>&1 | grep -q "Signature=adhoc"; then \
+	  for s in Accessibility ListenEvent PostEvent; do tccutil reset $$s $(APP_ID) >/dev/null 2>&1; done; \
+	  echo "Ad-hoc build: reset the stale Accessibility grant; grant it again on launch."; fi
+	@echo "Installed /Applications/wspr.app"
 
 .PHONY: run
 run: install
