@@ -7,14 +7,14 @@ jobs:
   swift:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Swift tests (WsprCore)
         run: cd mac/WsprCore && swift test
       - name: make app from a fresh clone (fetches pinned XcodeGen)
         run: make app logger
       - name: Unsigned DMG
         run: make dmg
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: wspr-dmg
           path: build/wspr-*.dmg*
@@ -22,7 +22,7 @@ jobs:
   python:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
       - name: Python tests (synthetic data)
         run: cd ml && uv sync --locked && uv run pytest -q
