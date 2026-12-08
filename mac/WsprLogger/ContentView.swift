@@ -82,9 +82,12 @@ struct SetupPanel: View {
             Picker("Prompt set", selection: $model.promptSetId) {
                 ForEach(PromptSet.builtIn) { Text($0.title).tag($0.id) }
             }
+            .onChange(of: model.promptSetId) { _, _ in
+                model.responseWindow = model.promptSet.responseWindow
+            }
             Stepper("Reps per label: \(model.reps)", value: $model.reps, in: 1...200)
             Stepper("Response window: \(String(format: "%.1f", model.responseWindow)) s",
-                    value: $model.responseWindow, in: 1...5, step: 0.5)
+                    value: $model.responseWindow, in: 1...8, step: 0.5)
             let n = model.promptSet.labels.count * model.reps
             let mins = Double(n) * (1.0 + model.responseWindow + 1.15) / 60 + 0.2
             Text("\(n) trials, about \(String(format: "%.0f", mins)) min")

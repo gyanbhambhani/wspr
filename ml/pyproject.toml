@@ -5,6 +5,8 @@ description = "Research and training tools for wspr (AirPods silent-speech input
 license = "MIT"
 requires-python = ">=3.11,<3.14"
 dependencies = [
+    "coremltools==9.0",
+    "jiwer==4.0.0",
     "matplotlib==3.11.2",
     "numpy==2.4.6",
     "pandas==3.1.2",

@@ -22,3 +22,6 @@ __pycache__/
 
 .DS_Store
 xcuserdata/
+
+# Trained motion checkpoints (export to mac/Models instead)
+ml/checkpoints/

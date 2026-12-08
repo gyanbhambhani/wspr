@@ -25,3 +25,15 @@ final class ScheduleTests: XCTestCase {
         XCTAssertTrue(plan.allSatisfy { $0.blankAfter >= t.blankMin && $0.blankAfter <= t.blankMax })
     }
 }
+
+final class PromptSetTests: XCTestCase {
+    func testBuiltInSets() {
+        XCTAssertEqual(PromptSet.nato.labels.count, 27)
+        XCTAssertEqual(PromptSet.sentences.labels.count, 50)
+        XCTAssertEqual(Set(PromptSet.sentences.labels).count, 50)
+        XCTAssertFalse(PromptSet.sentences.labels.contains(PromptSet.restLabel))
+        XCTAssertFalse(PromptSet.sentences.labels.joined().contains { $0.isNumber })
+        XCTAssertEqual(PromptSet.sentences.responseWindow, 5.0)
+        for set in [PromptSet.yesno, .nato, .commands] { XCTAssertEqual(set.labels.last, PromptSet.restLabel) }
+    }
+}
