@@ -38,6 +38,9 @@ struct SettingsView: View {
                     ForEach(ModelManifest.bundled.models) { m in
                         Text("\(m.name) (\(m.sizeBytes / 1_000_000) MB)").tag(m.id)
                     }
+                    ForEach(ModelStore().localModels()) { m in
+                        Text("\(m.name) (local)").tag(m.id)
+                    }
                 }
                 .onChange(of: state.asrModelID) { _, _ in Task { await state.loadModels() } }
                 if !state.asrInstalled {

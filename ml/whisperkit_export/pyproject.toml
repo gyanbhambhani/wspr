@@ -1,0 +1,15 @@
+[project]
+name = "wspr-whisperkit-export"
+version = "0.1.0"
+description = "Isolated env for converting fine-tuned Whisper encoders to WhisperKit Core ML (whisperkittools pins old torch/transformers)"
+requires-python = "==3.11.*"
+dependencies = [
+    "whisperkit @ git+https://github.com/argmaxinc/whisperkittools@84f77a83c8f530022ae55fbb1a64b3351ef63c7a",
+    "torch==2.5.0",
+    "transformers==4.53.0",
+    "numpy==2.3.5",
+    "peft==0.22.0",
+]
+
+[tool.uv]
+package = false

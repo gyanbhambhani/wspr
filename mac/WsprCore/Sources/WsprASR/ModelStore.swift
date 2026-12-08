@@ -77,8 +77,36 @@ public final class ModelStore: @unchecked Sendable {
 
     private func marker(for id: String) -> URL { folder(for: id).appendingPathComponent(".wspr-verified") }
 
+    /// A model built on this Mac (e.g. a fine-tune from ml/whisperkit_export), stored as
+    /// `<root>/local-*/` with a `wspr-local.json`. Never downloaded, never verified against
+    /// the pinned manifest.
+    public struct LocalModel: Identifiable, Equatable, Sendable {
+        public let id: String
+        public let name: String
+    }
+
+    public static let localPrefix = "local-"
+    static let requiredLocalFiles = ["AudioEncoder.mlmodelc", "TextDecoder.mlmodelc", "MelSpectrogram.mlmodelc",
+                                     "tokenizer.json", "wspr-local.json"]
+
+    public func localModels() -> [LocalModel] {
+        let fm = FileManager.default
+        guard let names = try? fm.contentsOfDirectory(atPath: root.path) else { return [] }
+        return names.filter { $0.hasPrefix(Self.localPrefix) && isInstalled($0) }.sorted().map { id in
+            let meta = (try? Data(contentsOf: folder(for: id).appendingPathComponent("wspr-local.json")))
+                .flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
+            return LocalModel(id: id, name: meta?["name"] as? String ?? id)
+        }
+    }
+
     /// Fast check: the verification marker matches the pinned revision and file sizes match.
+    /// Local models only need their files present.
     public func isInstalled(_ id: String) -> Bool {
+        if id.hasPrefix(Self.localPrefix) {
+            guard Self.safeRelative(id) else { return false }
+            let fm = FileManager.default
+            return Self.requiredLocalFiles.allSatisfy { fm.fileExists(atPath: folder(for: id).appendingPathComponent($0).path) }
+        }
         guard let model = manifest.model(id),
               let mark = try? String(contentsOf: marker(for: id), encoding: .utf8),
               mark == markerContents(model) else { return false }

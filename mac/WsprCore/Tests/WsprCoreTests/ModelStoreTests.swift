@@ -87,4 +87,21 @@ final class ModelStoreTests: XCTestCase {
         let rms = sqrt(y[1000..<15000].map { $0 * $0 }.reduce(0, +) / 14000)
         XCTAssertEqual(Double(rms), 1 / 2.0.squareRoot(), accuracy: 0.02)
     }
+
+    func testLocalModelsDetected() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let store = ModelStore(root: root)
+        let dir = store.folder(for: "local-whisper-ft-x")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        XCTAssertFalse(store.isInstalled("local-whisper-ft-x"))
+        for f in ["AudioEncoder.mlmodelc", "TextDecoder.mlmodelc", "MelSpectrogram.mlmodelc"] {
+            try FileManager.default.createDirectory(at: dir.appendingPathComponent(f), withIntermediateDirectories: true)
+        }
+        try Data().write(to: dir.appendingPathComponent("tokenizer.json"))
+        try Data(#"{"name": "Tuned"}"#.utf8).write(to: dir.appendingPathComponent("wspr-local.json"))
+        XCTAssertTrue(store.isInstalled("local-whisper-ft-x"))
+        XCTAssertEqual(store.localModels(), [ModelStore.LocalModel(id: "local-whisper-ft-x", name: "Tuned")])
+        XCTAssertFalse(store.isInstalled("local-../etc"))
+        try? FileManager.default.removeItem(at: root)
+    }
 }

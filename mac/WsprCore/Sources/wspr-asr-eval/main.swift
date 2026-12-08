@@ -49,6 +49,7 @@ case "list":
     for m in store.manifest.models {
         print("\(m.id)\t\(m.sizeBytes / 1_000_000) MB\t\(store.isInstalled(m.id) ? "installed" : "-")")
     }
+    for m in store.localModels() { print("\(m.id)\tlocal\tinstalled\t\(m.name)") }
 case "download":
     guard let id = opt("--model") else { fail("--model required") }
     final class Last: @unchecked Sendable { var pct = -1 }
